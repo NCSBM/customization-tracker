@@ -91,6 +91,10 @@ dialog h2{padding:16px 20px;border-bottom:1px solid var(--line);font-size:18px}
 .grid output{padding:8px;background:#f1f3f8;border-radius:9px;font-size:14px;font-weight:400;min-height:38px}
 .grid fieldset{border:1px solid var(--line);border-radius:9px;display:flex;flex-wrap:wrap;gap:8px 18px}
 .grid fieldset label{display:flex;align-items:center;font-weight:400;font-size:14px}
+.summary{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px;margin:0;padding:16px 20px;background:var(--cream);border-bottom:1px solid var(--line)}
+.summary .full{grid-column:1/-1}
+.summary dt{font-size:12px;color:var(--muted)}
+.summary dd{margin:0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
 .note{padding:0 20px;color:var(--muted);margin:0 0 10px}
 .err{color:var(--red);font-weight:600;padding:0 20px;margin:0}
 .foot{display:flex;gap:10px;padding:14px 20px 18px;justify-content:flex-end}
@@ -155,11 +159,11 @@ const KEY = "ncs-customization-tracker-v1", USERS_KEY = "ncs-customization-users
 const ROLES = ["Global Admin","Co-Admin","Consultant","Developer"];
 const LINK = {Consultant:"consultants",Developer:"developers"};
 /* list key -> column title, field used in the requests */
-const MASTER = {consultants:["Consultants","consultant"],developers:["Developers","developer"],clients:["Clients / Projects","client"],departments:["Departments","dept"],types:["Request Types","type"]};
+const MASTER = {consultants:["Consultants","consultant"],developers:["Developers","developer"],clients:["Clients / Projects","client"],departments:["Departments","dept"]};
 const LIST_KEYS = Object.keys(MASTER);
 const FIELDS = [
-  ["type","Request type","types"],["orig","Original request No.","number"],["client","Client *","clients"],
-  ["point","Customization request *","area"],
+  ["type","New request or existing","reqtype"],["orig","Original request No.","number"],["client","Client *","clients"],["clientName","Name of client","text"],
+  ["point","Description *","area"],
   ["consultant","Consultant (requested by)","consultants"],["dept","Requested for department","departments"],["developer","Developer","developers"],
   ["tdd","TDD (Yes / No)","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management","text"],
   ["doable","Doable / Not Doable","doable"],["startDate","Start date","date"],["days","Estimated days","number"],
@@ -169,11 +173,13 @@ const FIELDS = [
 ];
 const DATA_KEYS = FIELDS.map(f => f[0]).filter(k => k !== "est");
 /* What each role may change. The same limits are in the Firestore rules. */
-const NEW_FIELDS = ["type","orig","client","point","dept","developer","tdd","reqDate","notes"];
-const CON_FIELDS = [...NEW_FIELDS,"delDate","closeDate"];
-const DEV_FIELDS = ["startDate","days","doneDate","notes"];
+const NEW_FIELDS = ["consultant","dept","type","orig","client","clientName","reqDate","point"];
+const REVIEW_FIELDS = ["doable","developer","startDate","days","est","tdd","discovery","notes"];
+const DEV_FIELDS = ["doneDate","notes"];
+const REQUEST_TYPES = ["New request","Existing request"];
 const STAGES = {"New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Doable":"s-no"};
-const TABS = {requests:"Requests",dev:"List of Customisation",con:"Consultant List"};
+const TABS = {requests:"Requests",review:"Management Review",dev:"List of Customisation",con:"Consultant List"};
+const ROLE_TABS = {Consultant:["con"],Developer:["requests","dev"]};
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -186,6 +192,7 @@ const emptyLists = () => ({consultants:[],developers:[],clients:[],departments:[
 function readLists(raw){
   const out = emptyLists();
   LIST_KEYS.forEach(k => { if(raw && Array.isArray(raw[k])) out[k] = raw[k].map(String); });
+  if(raw && Array.isArray(raw.types)) out.types = raw.types.map(String);
   out.skipWeekend = !!(raw && raw.skipWeekend);
   return out;
 }
@@ -210,15 +217,25 @@ function readBackup(raw){
 /* ---------- State ---------- */
 let db = {lists:emptyLists(),requests:[]}, users = [], me = null;
 let tab = "requests", editing = null, undoFn = null, toastTimer, pending = false, loginNote = "";
-let filters = {requests:{},dev:{},con:{},users:{status:"Active"}};
+let filters = {requests:{},review:{stage:"New"},dev:{},con:{},users:{status:"Active"}};
 const isAdmin = () => !!me && me.role === "Global Admin";
 const isManager = () => !!me && ["Global Admin","Co-Admin"].includes(me.role);
 const find = no => db.requests.find(r => r.no === Number(no));
 const nextNo = () => Math.max(0, ...db.requests.map(r => r.no)) + 1;
+const isConsultant = () => !!me && me.role === "Consultant";
+const roleTabs = () => ROLE_TABS[me.role] || Object.keys(TABS);
+/* A consultant sees only their own requests */
+const visible = () => isConsultant() ? db.requests.filter(r => r.consultant === me.name) : db.requests;
+/* After the management review starts, the consultant can no longer change the request itself */
+const reviewed = r => !!(r.doable || r.developer || r.startDate);
 function canEdit(r, field){
   if(isManager()) return true;
-  if(!r) return me.role === "Consultant" && NEW_FIELDS.includes(field);
-  if(me.role === "Consultant") return r.consultant === me.name && CON_FIELDS.includes(field);
+  if(isConsultant()){
+    if(field === "consultant") return false;
+    if(!r) return NEW_FIELDS.includes(field);
+    return r.consultant === me.name && (["delDate","closeDate"].includes(field) || (NEW_FIELDS.includes(field) && !reviewed(r)));
+  }
+  if(!r) return false;
   if(me.role === "Developer") return r.developer === me.name && !r.delDate && DEV_FIELDS.includes(field);
   return false;
 }
@@ -387,13 +404,18 @@ function stage(r){
   if(r.delDate) return "Delivered";
   if(r.doneDate) return "Ready to deliver";
   if(r.doable === "Not Doable") return "Not Doable";
-  if(r.startDate) return "In progress";
+  if(r.startDate) return r.startDate > today() ? "Waiting to start" : "In progress";
   if(r.doable === "Doable") return "Waiting to start";
   return "New";
 }
 function check(o){
   if(!o.client) return db.lists.clients.length ? "Choose the client." : "The client list is empty. Add clients in MASTER DATA first.";
-  if(!o.point) return "Write the customization request.";
+  if(isConsultant() && !o.dept && !reviewed(o)) return (me.departments || []).length ? "Choose the department." : "Your account has no departments. Ask the administrator to add them.";
+  if(!editing && !o.consultant) return "Choose the consultant.";
+  if(!o.point) return "Write the description.";
+  if(o.doable === "Doable" && !o.developer) return "Choose the developer.";
+  if(o.doable === "Doable" && !o.startDate) return "Enter the start date.";
+  if(o.doable === "Doable" && !(Number(o.days) > 0)) return "Enter the estimated days.";
   if(o.orig && (!find(o.orig) || Number(o.orig) === editing)) return "The original request No. was not found.";
   if(o.days && !(Number(o.days) >= 0)) return "Estimated days must be zero or more.";
   if(o.doneDate && o.doable === "Not Doable") return "A Not Doable request cannot have a done date.";
@@ -428,32 +450,31 @@ function showLogin(){
 }
 function startFilters(){
   tab = "requests";
-  filters = {requests:{},dev:{},con:{},users:{status:"Active"}};
+  filters = {requests:{},review:{stage:"New"},dev:{},con:{},users:{status:"Active"}};
   if(me.role === "Developer") filters.dev.developer = me.name;
-  if(me.role === "Consultant") filters.con.consultant = me.name;
 }
 function draw(){
-  if((tab === "users" && !isAdmin()) || (tab === "master" && !isManager())) tab = "requests";
+  if(tab === "users" ? !isAdmin() : tab === "master" ? !isManager() : !roleTabs().includes(tab)) tab = roleTabs()[0];
   $("#login").hidden = true;
   $("#shell").hidden = false;
   $("#previewBar").hidden = LIVE;
   $("#whoName").textContent = me.name;
   $("#whoRole").textContent = me.role;
   const cur = on => on ? ' aria-current="page"' : "";
-  $("#nav").innerHTML = Object.entries(TABS).map(([k,v]) => `<button data-tab="${k}"${cur(k === tab)}>${v}</button>`).join("") +
+  $("#nav").innerHTML = roleTabs().map(k => `<button data-tab="${k}"${cur(k === tab)}>${k === "con" && isConsultant() ? "My Requests" : TABS[k]}</button>`).join("") +
     (isManager() ? `<details><summary${cur(["users","master"].includes(tab))}>Admin</summary><div class="menu">
       ${isAdmin() ? '<button data-tab="users">Users</button>' : ""}<button data-tab="master">MASTER DATA</button>
       <button data-act="backup">Save backup</button><button data-act="restore">Load backup</button></div></details>` : "");
   if(tab === "master") return drawMaster();
   if(tab === "users") return drawUsers();
-  const heads = {requests:"Requests",dev:"List of Customisation - Developer screen",con:"Consultant List - Deliver to the customer, then close"};
-  const keys = {requests:["developer","consultant","client","dept","stage"],dev:["developer","client","dept"],con:["consultant","client","dept"]}[tab];
+  const heads = {requests:"Requests",review:"Management Review - Decide, then set the developer, start date and estimated days",dev:"List of Customisation - Developer screen",con:isConsultant() ? "My Requests" : "Consultant List - All requests and their status"};
+  const keys = {requests:["developer","consultant","client","dept","stage"],review:["consultant","client","dept","stage"],dev:["developer","client","dept"],con:isConsultant() ? ["client","dept","stage"] : ["consultant","client","dept","stage"]}[tab];
   const L = db.lists, f = filters[tab];
   const defs = {developer:["Developer",L.developers],consultant:["Consultant",L.consultants],client:["Client",L.clients],dept:["Department",L.departments],stage:["Stage",Object.keys(STAGES)]};
   $("#main").innerHTML = `<h2>${heads[tab]}</h2><div class="bar">
-    ${tab === "requests" ? `<label>Search<input type="search" data-filter="q" value="${esc(f.q)}" placeholder="Request, notes, No."></label>` : ""}
+    ${tab !== "dev" ? `<label>Search<input type="search" data-filter="q" value="${esc(f.q)}" placeholder="Description, client, No."></label>` : ""}
     ${keys.map(k => `<label>${defs[k][0]}<select data-filter="${k}">${options(defs[k][1], f[k] || "", "All")}</select></label>`).join("")}
-    ${tab === "requests" && canEdit(null,"point") ? '<button class="btn main" data-act="new">New request</button>' : ""}
+    ${["requests","con"].includes(tab) && canEdit(null,"point") ? '<button class="btn main" data-act="new">New request</button>' : ""}
     <div class="count"><b id="count"></b>Open requests</div></div><div class="wrap" id="table"></div>`;
   drawRows();
 }
@@ -468,36 +489,43 @@ function refresh(full){
 }
 function drawRows(){
   const f = filters[tab], q = (f.q || "").trim().toLowerCase();
-  let rs = db.requests.filter(r =>
+  let rs = visible().filter(r =>
     ["developer","consultant","client","dept"].every(k => !f[k] || r[k] === f[k]) &&
     (!f.stage || stage(r) === f.stage) &&
-    (!q || [r.no,r.point,r.notes,r.client,r.discovery].join(" ").toLowerCase().includes(q)));
-  if(tab === "dev") rs = rs.filter(r => !["Not Doable","Ready to deliver","Delivered","Closed"].includes(stage(r)));
-  if(tab === "con") rs = rs.filter(r => ["Ready to deliver","Delivered"].includes(stage(r)));
+    (!q || [r.no,r.point,r.notes,r.client,r.clientName,r.discovery].join(" ").toLowerCase().includes(q)));
+  if(tab === "dev") rs = rs.filter(r => ["Waiting to start","In progress"].includes(stage(r)));
+  if(tab === "review") rs = rs.filter(r => !["Ready to deliver","Delivered","Closed"].includes(stage(r)));
   $("#count").textContent = rs.filter(r => !["Closed","Not Doable"].includes(stage(r))).length;
   if(!rs.length){
     const text = {requests:db.requests.length ? "No requests match these filters." : !db.lists.clients.length ? "The lists are empty. An admin fills them in Admin, MASTER DATA." : "No requests yet.",
-      dev:"No open requests for the developer.",con:"Nothing is waiting for delivery or closing."};
+      dev:"No open requests for the developer.",con:visible().length ? "No requests match these filters." : "No requests yet. Choose New request to add the first one.",review:"Nothing is waiting for review."};
     $("#table").innerHTML = `<div class="empty">${text[tab]}</div>`;
     return;
   }
   const act = (r, field, name, label) => canEdit(r, field) ? `<button class="btn main" data-act="${name}" data-no="${r.no}">${label}</button>` : "";
   const inline = (r, field, type) => canEdit(r, field) ? `<input type="${type}" min="0" data-inline="${field}" data-no="${r.no}" value="${esc(r[field])}" aria-label="${field === "days" ? "Estimated days" : "Start date"}, request ${r.no}">` : esc(r[field]);
-  const common = r => [noBtn(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd)];
-  const commonHeads = ["No.","Request type","Original request No.","Client","Point","Consultant","Requested for department","Developer","TDD"];
+  const common = r => [noBtn(r),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd)];
+  const commonHeads = ["No.","Request type","Original request No.","Client","Name of client","Description","Consultant","Requested for department","Developer","TDD"];
   if(tab === "requests") $("#table").innerHTML = table(
-    ["No.","Stage (automatic)","Request type","Original request No.","Client","Customization request","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
+    ["No.","Stage (automatic)","Request type","Original request No.","Client","Name of client","Description","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
     rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1),esc(r.reqDate),[r.discovery],esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
   if(tab === "dev") $("#table").innerHTML = table([...commonHeads,"Start date","Estimated days","Estimated date","Update","Notes"],
     rs.map(r => row([...common(r),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,act(r,"doneDate","done","Mark as done"),[r.notes]])));
-  if(tab === "con") $("#table").innerHTML = table([...commonHeads,"Developer done date","Next step","Delivered date","Update","Notes"],
-    rs.map(r => row([...common(r),esc(r.doneDate),r.delDate ? "Close the request" : "Deliver to the customer",esc(r.delDate),
-      r.delDate ? act(r,"closeDate","close","Close") : act(r,"delDate","deliver","Mark as delivered"),[r.notes]])));
+  if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
+    rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.reqDate),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
+      `<button class="btn main" data-act="review" data-no="${r.no}">${reviewed(r) ? "Change" : "Review"}</button>`])));
+  if(tab === "con"){
+    const mine = isConsultant();
+    const next = r => r.delDate ? (r.closeDate ? "" : act(r,"closeDate","close","Close")) : r.doneDate ? act(r,"delDate","deliver","Mark as delivered") : "";
+    $("#table").innerHTML = table(["No.","Status","Update",...(mine ? [] : ["Consultant"]),"Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Developer","Start date","Estimated date","Developer done date","Delivered date","Closed date","Notes"],
+      rs.map(r => row([noBtn(r),badge(r),next(r),...(mine ? [] : [esc(r.consultant)]),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.reqDate),esc(r.developer),esc(r.startDate),estCell(r),esc(r.doneDate),esc(r.delDate),esc(r.closeDate),[r.notes]])));
+  }
 }
 
 /* ---------- MASTER DATA sheet ---------- */
 const used = (k, name) => db.requests.filter(r => r[MASTER[k][1]] === name).length;
 const linked = (k, name) => users.some(u => LINK[u.role] === k && u.name === name);
+const usersIn = (k, name) => k === "departments" ? users.filter(u => (u.departments || []).includes(name)) : [];
 function drawMaster(){
   $("#main").innerHTML = `<h2>MASTER DATA - LISTS OF MASTER DATA</h2>
     <p>Type in any cell, or copy columns from Excel and paste them here. Enter moves down and Tab moves right. Clear a cell to delete the name.</p>
@@ -520,13 +548,15 @@ function fillColumn(k){
   $("#weekend").checked = db.lists.skipWeekend;
 }
 function renameEverywhere(k, old, name){
-  return store.lists(l => { const p = l[k].indexOf(old); if(p >= 0) l[k][p] = name; }).then(() => store.renameInRequests(MASTER[k][1], old, name));
+  return store.lists(l => { const p = l[k].indexOf(old); if(p >= 0) l[k][p] = name; }).then(() => store.renameInRequests(MASTER[k][1], old, name))
+    .then(() => Promise.all(usersIn(k, old).map(u => store.updateUser(u.uid, {departments:u.departments.map(d => d === old ? name : d)}))));
 }
 function saveCell(t){
   const k = t.dataset.k, old = t.dataset.old, name = t.value.trim(), names = db.lists[k];
   if(name === old) return;
   if(name && names.some(x => x !== old && same(x,name))) toast(`"${name}" is already in the list.`);
   else if(old && linked(k,old)) toast(`"${old}" is a user. Change the name from the Users screen.`);
+  else if(old && usersIn(k,old).length && (!name || !isAdmin())) toast(`"${old}" is a department of ${usersIn(k,old).length} user(s). ${name ? "Only the Global Admin can rename it." : "Remove it from the Users screen first."}`);
   else if(!name && used(k,old)) toast(`Cannot delete "${old}". It is used in ${used(k,old)} request(s).`);
   else if(!old) run(`"${name}" added.`, () => store.lists(l => { if(!l[k].some(x => same(x,name))) l[k].push(name); }));
   else if(name) run("Name changed.", () => renameEverywhere(k, old, name));
@@ -610,33 +640,44 @@ async function saveUser(){
 }
 
 /* ---------- Request form ---------- */
-function openForm(no){
-  const r = no ? find(no) : {reqDate:today(),consultant:me.role === "Consultant" ? me.name : ""};
+function openForm(no, review){
+  const mine = me.departments || [];
+  const r = no ? find(no) : {reqDate:today(),type:REQUEST_TYPES[0],consultant:isConsultant() || db.lists.consultants.includes(me.name) ? me.name : "",dept:isConsultant() && mine.length === 1 ? mine[0] : ""};
   if(!r) return;
   editing = no ? Number(no) : null;
   const saved = no ? r : null, any = DATA_KEYS.some(k => canEdit(saved,k));
+  const shown = review ? REVIEW_FIELDS : !no ? NEW_FIELDS : FIELDS.map(f => f[0]);
   $("#form").dataset.kind = "request";
-  $("#form").innerHTML = `<h2 id="dlgTitle">${no ? "Request No. " + r.no : "New request"}</h2><div class="grid">` + FIELDS.map(([k,label,kind]) => {
+  $("#form").innerHTML = `<h2 id="dlgTitle">${no ? "Request No. " + r.no : "New request"}</h2>${review ? summary(r) : ""}<div class="grid">` + shown.map(key => {
+    const [k,label,kind] = FIELDS.find(f => f[0] === key);
     const v = r[k] || "", off = canEdit(saved,k) ? "" : " disabled";
     let c;
     if(kind === "area") c = `<textarea name="${k}" rows="3" maxlength="5000" dir="auto"${off}>${esc(v)}</textarea>`;
     else if(kind === "est") c = `<output id="estOut">${esc(est(r))}</output>`;
     else if(kind === "yn") c = `<select name="${k}"${off}>${options(["Yes","No"],v,"Choose")}</select>`;
     else if(kind === "doable") c = `<select name="${k}"${off}>${options(["Doable","Not Doable"],v,"Not decided")}</select>`;
+    else if(kind === "reqtype") c = `<select name="${k}"${off}>${options(REQUEST_TYPES,v,"Choose")}</select>`;
+    else if(k === "dept" && isConsultant()) c = `<select name="${k}"${off}>${options(mine,v,mine.length ? "Choose" : "No departments on your account")}</select>`;
     else if(MASTER[kind]) c = `<select name="${k}"${off}>${options(db.lists[kind],v,db.lists[kind].length ? "Choose" : "Empty - add in MASTER DATA")}</select>`;
     else c = `<input name="${k}" type="${kind}" dir="auto" maxlength="500"${kind === "number" ? ' min="0"' : ""} value="${esc(v)}"${off}>`;
-    return `<label${kind === "area" ? ' class="full"' : ""}>${label}${c}</label>`;
+    return `<label${kind === "area" ? ' class="full"' : ""}${k === "orig" ? ` id="origBox"${r.type === REQUEST_TYPES[1] || v ? "" : " hidden"}` : ""}>${label}${c}</label>`;
   }).join("") + `</div>${r.updatedBy ? `<p class="note">Last update: ${esc(r.updatedBy)}${r.updatedAt ? ", " + esc(new Date(r.updatedAt).toLocaleString("en-GB")) : ""}</p>` : ""}
     <p class="err" id="err" role="alert"></p><div class="foot">
     ${no && isManager() ? '<button type="button" class="btn danger" data-act="delete">Delete request</button>' : ""}
     <button type="button" class="btn" data-act="cancel">${any ? "Cancel" : "Close"}</button>${any ? '<button class="btn main">Save request</button>' : ""}</div>`;
   $("#dlg").showModal();
 }
+/* What the consultant wrote, shown above the management fields */
+function summary(r){
+  const keys = ["consultant","dept","type","orig","client","clientName","reqDate","point"];
+  return `<dl class="summary">${keys.filter(k => r[k]).map(k => `<div${k === "point" ? ' class="full"' : ""}><dt>${FIELDS.find(f => f[0] === k)[1].replace(" *","")}</dt><dd dir="auto">${esc(r[k])}</dd></div>`).join("")}</dl>`;
+}
 /* Saved values plus what is typed in the form */
 function formValues(){
   const o = {};
   new FormData($("#form")).forEach((v,k) => o[k] = String(v).trim());
-  if(!editing && me.role === "Consultant") o.consultant = me.name;
+  if(!editing && isConsultant()) o.consultant = me.name;
+  if(o.type === REQUEST_TYPES[0] && "orig" in o) o.orig = "";
   return o;
 }
 async function saveRequest(){
@@ -660,8 +701,8 @@ function download(name, text, type){
 }
 function exportCsv(){
   const cell = v => { let s = String(v ?? ""); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
-  const heads = ["No.","Request type","Original request No.","Client","Customization request","Consultant (requested by)","Requested for department","Developer","TDD (Yes / No)","Requested date","Discovery from Management","Doable / Not Doable","Start Date","Estimated days","Estimated date","Developer done date","Developer done (Yes / No)","Delivered date","Delivered (Yes / No)","Closed date","Closed (Yes / No)","Stage (automatic)","Notes"];
-  const lines = db.requests.map(r => [r.no,r.type,r.orig,r.client,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
+  const heads = ["No.","Request type","Original request No.","Client","Name of client","Description","Consultant (requested by)","Requested for department","Developer","TDD (Yes / No)","Requested date","Discovery from Management","Doable / Not Doable","Start Date","Estimated days","Estimated date","Developer done date","Developer done (Yes / No)","Delivered date","Delivered (Yes / No)","Closed date","Closed (Yes / No)","Stage (automatic)","Notes"];
+  const lines = visible().map(r => [r.no,r.type,r.orig,r.client,r.clientName,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
   download(`NCS_Customization_Requests_${today()}.csv`, "\uFEFF" + [heads,...lines].map(l => l.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 }
 async function importFile(file){
@@ -706,7 +747,8 @@ document.addEventListener("click", async e => {
       break;
     }
     case "new": openForm(); break;
-    case "edit": openForm(b.dataset.no); break;
+    case "edit": openForm(b.dataset.no, tab === "review"); break;
+    case "review": openForm(b.dataset.no, true); break;
     case "cancel": $("#dlg").close(); break;
     case "delete":
       if(confirm(`Delete request No. ${editing}? This cannot be undone.`)){ const no = editing; $("#dlg").close(); run("Request deleted.", () => store.remove(no)); }
@@ -729,6 +771,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if(t.dataset.filter){ filters[tab][t.dataset.filter] = t.value; tab === "users" ? drawUserRows() : drawRows(); }
+  else if(t.name === "type" && $("#origBox")) $("#origBox").hidden = t.value !== REQUEST_TYPES[1];
   else if(["startDate","days"].includes(t.name) && $("#estOut")) $("#estOut").textContent = est({...(editing ? find(editing) : {}),...formValues()});
 });
 document.addEventListener("change", e => {

@@ -49,11 +49,11 @@ service cloud.firestore {
 
     // ---------- Requests ----------
     function requestFields() {
-      return ['type', 'orig', 'client', 'point', 'consultant', 'dept', 'developer', 'tdd', 'reqDate', 'discovery',
+      return ['type', 'orig', 'client', 'clientName', 'point', 'consultant', 'dept', 'developer', 'tdd', 'reqDate', 'discovery',
         'doable', 'startDate', 'days', 'doneDate', 'delDate', 'closeDate', 'notes', 'updatedBy', 'updatedAt'];
     }
     function validRequest(d) {
-      return d.keys().hasOnly(requestFields()) && d.keys().hasAll(requestFields())
+      return d.keys().hasOnly(requestFields()) && d.keys().hasAll(requestFields().removeAll(['clientName']))
         && d.client is string && d.client.size() > 0
         && d.point is string && d.point.size() > 0
         && d.doneDate is string && d.delDate is string && d.closeDate is string
@@ -65,20 +65,27 @@ service cloud.firestore {
     function changedOnly(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
-    // A consultant opens a request in their own name, with the management and progress fields empty
+    // A consultant opens a request in their own name and department. Management fills the rest
     function consultantCreates(d) {
-      return my().role == 'Consultant' && d.consultant == my().name
+      return my().role == 'Consultant' && d.consultant == my().name && d.dept in my().departments
+        && d.developer == '' && d.tdd == '' && d.notes == ''
         && d.discovery == '' && d.doable == '' && d.startDate == '' && d.days == ''
         && d.doneDate == '' && d.delDate == '' && d.closeDate == '';
     }
+    // The request itself can change only until management starts the review
+    function notReviewed() {
+      return resource.data.doable == '' && resource.data.developer == '' && resource.data.startDate == '';
+    }
     function consultantUpdates() {
       return my().role == 'Consultant' && resource.data.consultant == my().name
-        && changedOnly(['type', 'orig', 'client', 'point', 'dept', 'developer', 'tdd', 'reqDate', 'notes',
-          'delDate', 'closeDate', 'updatedBy', 'updatedAt']);
+        && (changedOnly(['delDate', 'closeDate', 'updatedBy', 'updatedAt'])
+          || (notReviewed()
+            && changedOnly(['type', 'orig', 'client', 'clientName', 'point', 'dept', 'reqDate', 'updatedBy', 'updatedAt'])
+            && (request.resource.data.dept == resource.data.dept || request.resource.data.dept in my().departments)));
     }
     function developerUpdates() {
       return my().role == 'Developer' && resource.data.developer == my().name && resource.data.delDate == ''
-        && changedOnly(['startDate', 'days', 'doneDate', 'notes', 'updatedBy', 'updatedAt']);
+        && changedOnly(['doneDate', 'notes', 'updatedBy', 'updatedAt']);
     }
     match /requests/{no} {
       allow read: if active();
