@@ -167,7 +167,7 @@ const LINK = {Consultant:"consultants",Developer:"developers"};
 const MASTER = {consultants:["Consultants","consultant"],developers:["Developers","developer"],clients:["Clients / Projects","client"],departments:["Departments","dept"]};
 const LIST_KEYS = Object.keys(MASTER);
 const FIELDS = [
-  ["type","New request or existing","reqtype"],["orig","Original request No.","number"],["client","Client *","clients"],["clientName","Name of client","text"],
+  ["type","New request or existing","reqtype"],["orig","Original request No.","number"],["client","Client *","clients"],["clientName","Name of client","text"],["clientOk","Client approved? (Yes / No) *","yn"],
   ["point","Description *","area"],
   ["consultant","Consultant (requested by)","consultants"],["dept","Requested for department","departments"],["developer","Developer","developers"],
   ["tdd","TDD (Yes / No)","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management (Yes / No)","yn"],
@@ -178,11 +178,12 @@ const FIELDS = [
 ];
 const DATA_KEYS = FIELDS.map(f => f[0]).filter(k => k !== "est");
 /* What each role may change. The same limits are in the Firestore rules. */
-const NEW_FIELDS = ["consultant","dept","type","orig","client","clientName","reqDate","point"];
+const NEW_FIELDS = ["consultant","dept","type","orig","client","clientName","clientOk","reqDate","point"];
 const REVIEW_FIELDS = ["discovery","doable","developer","startDate","days","est","tdd","notes"];
 const DEV_FIELDS = ["doneDate","notes"];
 const REQUEST_TYPES = ["New request","Existing request"];
-const STAGES = {"New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Approved":"s-no","Not Doable":"s-no"};
+const WAITING_CLIENT = "Waiting for client approval";
+const STAGES = {[WAITING_CLIENT]:"s-ready","New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Approved":"s-no","Not Doable":"s-no"};
 const TABS = {requests:"Requests",review:"Management Review",dev:"List of Customisation",con:"Consultant List"};
 const ROLE_TABS = {Consultant:["con"],Developer:["dev"]};
 
@@ -437,6 +438,7 @@ function stage(r){
   if(r.closeDate) return "Closed";
   if(r.delDate) return "Delivered";
   if(r.doneDate) return "Ready to deliver";
+  if(r.clientOk === "No") return WAITING_CLIENT;
   if(r.discovery === "No") return "Not Approved";
   if(r.doable === "Not Doable") return "Not Doable";
   if(r.startDate) return r.startDate > today() ? "Waiting to start" : "In progress";
@@ -448,6 +450,8 @@ function check(o){
   if(isConsultant() && !o.dept && !reviewed(o)) return (me.departments || []).length ? "Choose the department." : "Your account has no departments. Ask the administrator to add them.";
   if(!editing && !o.consultant) return "Choose the consultant.";
   if(!o.point) return "Write the description.";
+  if(!editing && !o.clientOk) return "Choose Yes or No: did the client approve?";
+  if(o.clientOk === "No" && (reviewed(o) || o.discovery || o.doneDate)) return "The client has not approved this request, so management cannot review it yet.";
   if(o.doneDate && o.discovery === "No") return "A request that management did not approve cannot have a done date.";
   const go = o.doable === "Doable" && o.discovery !== "No";
   if(go && !o.discovery) return "Choose Yes or No in Discovery from Management.";
@@ -547,7 +551,7 @@ function drawRows(){
     (!f.stage || stage(r) === f.stage) &&
     (!q || [r.no,r.point,r.notes,r.client,r.clientName,r.discovery].join(" ").toLowerCase().includes(q)));
   if(tab === "dev") rs = rs.filter(r => ["Waiting to start","In progress",...(isDeveloper() ? ["Ready to deliver","Delivered","Closed"] : [])].includes(stage(r)));
-  if(tab === "review") rs = rs.filter(r => !["Ready to deliver","Delivered","Closed"].includes(stage(r)));
+  if(tab === "review") rs = rs.filter(r => ![WAITING_CLIENT,"Ready to deliver","Delivered","Closed"].includes(stage(r)));
   $("#count").textContent = rs.filter(r => !["Closed","Not Approved","Not Doable"].includes(stage(r))).length;
   if(!rs.length){
     const text = {requests:visible().length ? "No requests match these filters." : isManager() && !db.lists.clients.length ? "The lists are empty. An admin fills them in Admin, MASTER DATA." : "No requests yet.",
@@ -560,8 +564,8 @@ function drawRows(){
   const common = r => [noBtn(r),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd)];
   const commonHeads = ["No.","Request type","Original request No.","Client","Name of client","Description","Consultant","Requested for department","Developer","TDD"];
   if(tab === "requests") $("#table").innerHTML = table(
-    ["No.","Stage (automatic)","Request type","Original request No.","Client","Name of client","Description","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
-    rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1),esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
+    ["No.","Stage (automatic)","Request type","Original request No.","Client","Name of client","Client approved","Description","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
+    rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1,5),esc(r.clientOk),...c.slice(5),esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
   if(tab === "dev") $("#table").innerHTML = table([commonHeads[0],"Status",...commonHeads.slice(1),"Start date","Estimated days","Estimated date","Developer done date","Update","Notes"],
     rs.map(r => row([noBtn(r),badge(r),...common(r).slice(1),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,esc(r.doneDate),r.doneDate ? "" : act(r,"doneDate","done","Mark as done"),[r.notes]])));
   if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Discovery","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
@@ -569,9 +573,9 @@ function drawRows(){
       `<button class="btn main" data-act="review" data-no="${r.no}">${reviewed(r) || r.discovery ? "Change" : "Review"}</button>`])));
   if(tab === "con"){
     const mine = isConsultant();
-    const next = r => r.delDate ? (r.closeDate ? "" : act(r,"closeDate","close","Close")) : r.doneDate ? act(r,"delDate","deliver","Mark as delivered") : "";
-    $("#table").innerHTML = table(["No.","Status","Update",...(mine ? [] : ["Consultant"]),"Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Developer","Start date","Estimated date","Developer done date","Delivered date","Closed date","Notes"],
-      rs.map(r => row([noBtn(r),badge(r),next(r),...(mine ? [] : [esc(r.consultant)]),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.reqDate),esc(r.developer),esc(r.startDate),estCell(r),esc(r.doneDate),esc(r.delDate),esc(r.closeDate),[r.notes]])));
+    const next = r => stage(r) === WAITING_CLIENT ? act(r,"clientOk","clientok","Client approved") : r.delDate ? (r.closeDate ? "" : act(r,"closeDate","close","Close")) : r.doneDate ? act(r,"delDate","deliver","Mark as delivered") : "";
+    $("#table").innerHTML = table(["No.","Status","Update",...(mine ? [] : ["Consultant"]),"Department","Request type","Original request No.","Client","Name of client","Client approved","Description","Requested date","Developer","Start date","Estimated date","Developer done date","Delivered date","Closed date","Notes"],
+      rs.map(r => row([noBtn(r),badge(r),next(r),...(mine ? [] : [esc(r.consultant)]),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),esc(r.clientOk),[r.point],esc(r.reqDate),esc(r.developer),esc(r.startDate),estCell(r),esc(r.doneDate),esc(r.delDate),esc(r.closeDate),[r.notes]])));
   }
 }
 
@@ -736,7 +740,7 @@ function openForm(no, review){
 }
 /* What the consultant wrote, shown above the management fields */
 function summary(r){
-  const keys = ["consultant","dept","type","orig","client","clientName","reqDate","point"];
+  const keys = NEW_FIELDS;
   return `<dl class="summary">${keys.filter(k => r[k]).map(k => `<div${k === "point" ? ' class="full"' : ""}><dt>${FIELDS.find(f => f[0] === k)[1].replace(" *","")}</dt><dd dir="auto">${esc(r[k])}</dd></div>`).join("")}</dl>`;
 }
 /* Saved values plus what is typed in the form */
@@ -768,8 +772,8 @@ function download(name, text, type){
 }
 function exportCsv(){
   const cell = v => { let s = String(v ?? ""); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
-  const heads = ["No.","Request type","Original request No.","Client","Name of client","Description","Consultant (requested by)","Requested for department","Developer","TDD (Yes / No)","Requested date","Discovery from Management","Doable / Not Doable","Start Date","Estimated days","Estimated date","Developer done date","Developer done (Yes / No)","Delivered date","Delivered (Yes / No)","Closed date","Closed (Yes / No)","Stage (automatic)","Notes"];
-  const lines = visible().map(r => [r.no,r.type,r.orig,r.client,r.clientName,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
+  const heads = ["No.","Request type","Original request No.","Client","Name of client","Client approved (Yes / No)","Description","Consultant (requested by)","Requested for department","Developer","TDD (Yes / No)","Requested date","Discovery from Management","Doable / Not Doable","Start Date","Estimated days","Estimated date","Developer done date","Developer done (Yes / No)","Delivered date","Delivered (Yes / No)","Closed date","Closed (Yes / No)","Stage (automatic)","Notes"];
+  const lines = visible().map(r => [r.no,r.type,r.orig,r.client,r.clientName,r.clientOk,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
   download(`NCS_Customization_Requests_${today()}.csv`, "\uFEFF" + [heads,...lines].map(l => l.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 }
 async function importFile(file){
@@ -838,6 +842,11 @@ document.addEventListener("click", async e => {
     case "delete":
       if(confirm(`Delete request No. ${editing}? This cannot be undone.`)){ const no = editing; $("#dlg").close(); run("Request deleted.", () => store.remove(no)); }
       break;
+    case "clientok": {
+      const no = r.no;
+      run(`The client approved request ${no}. It is now with management.`, () => store.update(no, {clientOk:"Yes"}), () => run("Change undone.", () => store.update(no, {clientOk:"No"})));
+      break;
+    }
     case "done": setDate(r, "doneDate", `Request ${r.no} is done.`); break;
     case "deliver": setDate(r, "delDate", `Request ${r.no} is delivered.`); break;
     case "close": setDate(r, "closeDate", `Request ${r.no} is closed.`); break;
