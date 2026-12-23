@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Who is asking ----------
+    function myPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function active() {
+      return request.auth != null && exists(myPath()) && get(myPath()).data.active == true;
+    }
+    function my() { return get(myPath()).data; }
+    function isAdmin() { return active() && my().role == 'Global Admin'; }
+    function isManager() { return active() && my().role in ['Global Admin', 'Co-Admin']; }
+
+    // ---------- Users: only the Global Admin adds or changes them ----------
+    function validUser(d) {
+      return d.keys().hasOnly(['name', 'email', 'role', 'departments', 'active'])
+        && d.keys().hasAll(['name', 'email', 'role', 'departments', 'active'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.email is string
+        && d.role in ['Global Admin', 'Co-Admin', 'Consultant', 'Developer']
+        && d.departments is list
+        && d.active is bool;
+    }
+    match /users/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isManager());
+      allow list: if isManager();
+      allow create: if isAdmin() && validUser(request.resource.data);
+      // The email is fixed, and an admin cannot lock themselves out
+      allow update: if isAdmin() && validUser(request.resource.data)
+        && request.resource.data.email == resource.data.email
+        && (uid != request.auth.uid
+          || (request.resource.data.role == resource.data.role && request.resource.data.active == true));
+      allow delete: if false;
+    }
+
+    // ---------- MASTER DATA lists ----------
+    match /config/lists {
+      allow get: if active();
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasOnly(['consultants', 'developers', 'clients', 'departments', 'types', 'skipWeekend'])
+        && request.resource.data.consultants is list
+        && request.resource.data.developers is list
+        && request.resource.data.clients is list
+        && request.resource.data.departments is list
+        && request.resource.data.types is list
+        && request.resource.data.skipWeekend is bool;
+      allow delete: if false;
+    }
+
+    // ---------- Requests ----------
+    function requestFields() {
+      return ['type', 'orig', 'client', 'point', 'consultant', 'dept', 'developer', 'tdd', 'reqDate', 'discovery',
+        'doable', 'startDate', 'days', 'doneDate', 'delDate', 'closeDate', 'notes', 'updatedBy', 'updatedAt'];
+    }
+    function validRequest(d) {
+      return d.keys().hasOnly(requestFields()) && d.keys().hasAll(requestFields())
+        && d.client is string && d.client.size() > 0
+        && d.point is string && d.point.size() > 0
+        && d.doneDate is string && d.delDate is string && d.closeDate is string
+        && (d.delDate == '' || d.doneDate != '')
+        && (d.closeDate == '' || d.delDate != '')
+        && d.updatedBy == my().name
+        && d.updatedAt == request.time;
+    }
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    // A consultant opens a request in their own name, with the management and progress fields empty
+    function consultantCreates(d) {
+      return my().role == 'Consultant' && d.consultant == my().name
+        && d.discovery == '' && d.doable == '' && d.startDate == '' && d.days == ''
+        && d.doneDate == '' && d.delDate == '' && d.closeDate == '';
+    }
+    function consultantUpdates() {
+      return my().role == 'Consultant' && resource.data.consultant == my().name
+        && changedOnly(['type', 'orig', 'client', 'point', 'dept', 'developer', 'tdd', 'reqDate', 'notes',
+          'delDate', 'closeDate', 'updatedBy', 'updatedAt']);
+    }
+    function developerUpdates() {
+      return my().role == 'Developer' && resource.data.developer == my().name && resource.data.delDate == ''
+        && changedOnly(['startDate', 'days', 'doneDate', 'notes', 'updatedBy', 'updatedAt']);
+    }
+    match /requests/{no} {
+      allow read: if active();
+      allow create: if active() && no.matches('[1-9][0-9]*') && validRequest(request.resource.data)
+        && (isManager() || consultantCreates(request.resource.data));
+      allow update: if active() && validRequest(request.resource.data)
+        && (isManager() || consultantUpdates() || developerUpdates());
+      allow delete: if isManager();
+    }
+
+    // Everything else stays closed
+  }
+}
