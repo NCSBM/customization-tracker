@@ -659,22 +659,36 @@ function drawUserRows(){
 function openUser(uid){
   const u = users.find(x => x.uid === uid) || {name:"",email:"",role:"Consultant",departments:[]};
   editing = uid || null;
-  const names = [...new Set([...db.lists.consultants, ...db.lists.developers])];
   const depts = [...new Set([...db.lists.departments, ...(u.departments || [])])];
   $("#form").dataset.kind = "user";
   $("#form").innerHTML = `<h2 id="dlgTitle">${uid ? "Edit user" : "New user"}</h2><div class="grid">
-    <label>Name *<input name="name" list="nameList" dir="auto" maxlength="120" value="${esc(u.name)}"></label>
-    <datalist id="nameList">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <label>Name *<input name="name" dir="auto" maxlength="120" value="${esc(u.name)}"></label>
     <label>Email *<input name="email" type="email" value="${esc(u.email)}"${uid ? " disabled" : ""}></label>
     <label>Role *<select name="role"${uid && uid === me.uid ? " disabled" : ""}>${options(ROLES, u.role, null)}</select></label>
+    <label id="personBox"><span id="personLabel"></span><select id="person"></select></label>
     <fieldset class="full"><legend>Departments</legend>${depts.map(d => `<label><input type="checkbox" name="departments" value="${esc(d)}"${(u.departments || []).includes(d) ? " checked" : ""}> ${esc(d)}</label>`).join("") || "Add departments in MASTER DATA first."}</fieldset></div>
-    <p class="note">The name links a consultant or developer to their requests. ${uid ? "" : "The new user receives an email to choose a password."}</p>
+    <p class="note">Choosing a consultant or developer links this user to their requests. ${uid ? "" : "The new user receives an email to choose a password."}</p>
     <p class="err" id="err" role="alert"></p><div class="foot"><button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">Save user</button></div>`;
+  drawPeople();
   showDialog();
+}
+/* The names of the chosen role. Choosing one links the user to that person's requests */
+function drawPeople(){
+  const f = $("#form").elements, k = LINK[f.role.value];
+  $("#personBox").hidden = !k;
+  if(!k) return;
+  const name = f.name.value.trim();
+  $("#personLabel").textContent = f.role.value + " from MASTER DATA";
+  $("#person").innerHTML = '<option value="">Not in the list - use the name above</option>' + db.lists[k].map(n => {
+    const taken = users.some(u => u.uid !== editing && same(u.name,n));
+    return `<option value="${esc(n)}"${taken ? " disabled" : ""}${same(n,name) ? " selected" : ""}>${esc(n)}${taken ? " (has a user)" : ""}</option>`;
+  }).join("");
 }
 async function saveUser(){
   const fd = new FormData($("#form")), old = users.find(u => u.uid === editing);
-  const name = String(fd.get("name")).trim(), role = old && old.uid === me.uid ? old.role : fd.get("role");
+  const role = old && old.uid === me.uid ? old.role : fd.get("role"), typed = String(fd.get("name")).trim();
+  /* A name that is already in the list of this role links to that person. Any other new name renames the old one */
+  const person = LINK[role] && db.lists[LINK[role]].find(x => same(x,typed)), name = person || typed;
   const email = old ? old.email : String(fd.get("email")).trim().toLowerCase(), departments = fd.getAll("departments").map(String);
   const err = !name ? "Write the name." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Write a valid email." :
     users.some(u => u !== old && same(u.name,name)) ? "Another user has this name." :
@@ -683,7 +697,7 @@ async function saveUser(){
   if(err) return false;
   return run(old ? "User saved." : LIVE ? "User added. A password email was sent." : "User added to the preview.", async () => {
     if(old){
-      if(old.name !== name) for(const k of Object.values(LINK)) if(db.lists[k].includes(old.name)) await renameEverywhere(k, old.name, name);
+      if(old.name !== name && !person) for(const k of Object.values(LINK)) if(db.lists[k].includes(old.name)) await renameEverywhere(k, old.name, name);
       await store.updateUser(old.uid, {name,role,departments});
     }
     else await store.addUser({name,email,role,departments,active:true});
@@ -842,6 +856,8 @@ document.addEventListener("click", async e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if(t.dataset.filter){ filters[tab][t.dataset.filter] = t.value; tab === "users" ? drawUserRows() : drawRows(); }
+  else if($("#person") && t.id === "person"){ if(t.value) $("#form").elements.name.value = t.value; }
+  else if($("#person") && t.form === $("#form") && ["name","role"].includes(t.name)) drawPeople();
   else if(t.name === "type" && $("#origBox")) $("#origBox").hidden = t.value !== REQUEST_TYPES[1];
   else if(["startDate","days"].includes(t.name) && $("#estOut")) $("#estOut").textContent = est({...(editing ? find(editing) : {}),...formValues()});
 });
