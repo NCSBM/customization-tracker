@@ -184,7 +184,7 @@ const DEV_FIELDS = ["doneDate","notes"];
 const REQUEST_TYPES = ["New request","Existing request"];
 const STAGES = {"New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Approved":"s-no","Not Doable":"s-no"};
 const TABS = {requests:"Requests",review:"Management Review",dev:"List of Customisation",con:"Consultant List"};
-const ROLE_TABS = {Consultant:["con"],Developer:["requests","dev"]};
+const ROLE_TABS = {Consultant:["con"],Developer:["dev"]};
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -228,6 +228,7 @@ const isManager = () => !!me && ["Global Admin","Co-Admin"].includes(me.role);
 const find = no => db.requests.find(r => r.no === Number(no));
 const nextNo = () => Math.max(0, ...db.requests.map(r => r.no)) + 1;
 const isConsultant = () => !!me && me.role === "Consultant";
+const isDeveloper = () => !!me && me.role === "Developer";
 const roleTabs = () => ROLE_TABS[me.role] || Object.keys(TABS);
 /* Consultants and developers see only their own requests. The Firestore rules enforce the same */
 const OWN_FIELD = {Consultant:"consultant",Developer:"developer"};
@@ -499,19 +500,19 @@ function draw(){
   $("#whoRole").textContent = me.role;
   drawViewAs();
   const cur = on => on ? ' aria-current="page"' : "";
-  $("#nav").innerHTML = roleTabs().map(k => `<button data-tab="${k}"${cur(k === tab)}>${k === "con" && isConsultant() ? "My Requests" : TABS[k]}</button>`).join("") +
+  $("#nav").innerHTML = roleTabs().map(k => `<button data-tab="${k}"${cur(k === tab)}>${isConsultant() ? "My Requests" : isDeveloper() ? "My Orders" : TABS[k]}</button>`).join("") +
     (isManager() ? `<details><summary${cur(["users","master"].includes(tab))}>Admin</summary><div class="menu">
       ${isAdmin() ? '<button data-tab="users">Users</button>' : ""}<button data-tab="master">MASTER DATA</button>
       <button data-act="backup">Save backup</button><button data-act="restore">Load backup</button></div></details>` : "");
   if(tab === "master") return drawMaster();
   if(tab === "users") return drawUsers();
-  const heads = {requests:"Requests",review:"Management Review - Decide, then set the developer, start date and estimated days",dev:"List of Customisation - Developer screen",con:isConsultant() ? "My Requests" : "Consultant List - All requests and their status"};
-  const keys = {requests:["developer","consultant","client","dept","stage"],review:["consultant","client","dept","stage"],dev:["developer","client","dept"],con:isConsultant() ? ["client","dept","stage"] : ["consultant","client","dept","stage"]}[tab].filter(k => k !== OWN_FIELD[me.role]);
+  const heads = {requests:"Requests",review:"Management Review - Decide, then set the developer, start date and estimated days",dev:isDeveloper() ? "My Orders" : "List of Customisation - Developer screen",con:isConsultant() ? "My Requests" : "Consultant List - All requests and their status"};
+  const keys = {requests:["developer","consultant","client","dept","stage"],review:["consultant","client","dept","stage"],dev:isDeveloper() ? ["client","dept","stage"] : ["developer","client","dept"],con:isConsultant() ? ["client","dept","stage"] : ["consultant","client","dept","stage"]}[tab].filter(k => k !== OWN_FIELD[me.role]);
   const L = db.lists, f = filters[tab];
   const names = (k, all) => isManager() ? all : [...new Set(visible().map(r => r[k]).filter(Boolean))].sort();
   const defs = {developer:["Developer",names("developer",L.developers)],consultant:["Consultant",names("consultant",L.consultants)],client:["Client",names("client",L.clients)],dept:["Department",names("dept",L.departments)],stage:["Stage",Object.keys(STAGES)]};
   $("#main").innerHTML = `<h2>${heads[tab]}</h2><div class="bar">
-    ${tab !== "dev" ? `<label>Search<input type="search" data-filter="q" value="${esc(f.q)}" placeholder="Description, client, No."></label>` : ""}
+    ${tab !== "dev" || isDeveloper() ? `<label>Search<input type="search" data-filter="q" value="${esc(f.q)}" placeholder="Description, client, No."></label>` : ""}
     ${keys.map(k => `<label>${defs[k][0]}<select data-filter="${k}">${options(defs[k][1], f[k] || "", "All")}</select></label>`).join("")}
     ${["requests","con"].includes(tab) && canEdit(null,"point") ? '<button class="btn main" data-act="new">New request</button>' : ""}
     <div class="count"><b id="count"></b>Open requests</div></div><div class="wrap" id="table"></div>`;
@@ -545,12 +546,12 @@ function drawRows(){
     ["developer","consultant","client","dept"].every(k => !f[k] || r[k] === f[k]) &&
     (!f.stage || stage(r) === f.stage) &&
     (!q || [r.no,r.point,r.notes,r.client,r.clientName,r.discovery].join(" ").toLowerCase().includes(q)));
-  if(tab === "dev") rs = rs.filter(r => ["Waiting to start","In progress"].includes(stage(r)));
+  if(tab === "dev") rs = rs.filter(r => ["Waiting to start","In progress",...(isDeveloper() ? ["Ready to deliver","Delivered","Closed"] : [])].includes(stage(r)));
   if(tab === "review") rs = rs.filter(r => !["Ready to deliver","Delivered","Closed"].includes(stage(r)));
   $("#count").textContent = rs.filter(r => !["Closed","Not Approved","Not Doable"].includes(stage(r))).length;
   if(!rs.length){
     const text = {requests:visible().length ? "No requests match these filters." : isManager() && !db.lists.clients.length ? "The lists are empty. An admin fills them in Admin, MASTER DATA." : "No requests yet.",
-      dev:"No open requests for the developer.",con:visible().length ? "No requests match these filters." : "No requests yet. Choose New request to add the first one.",review:"Nothing is waiting for review."};
+      dev:isDeveloper() && visible().length ? "No orders match these filters." : "No orders for the developer.",con:visible().length ? "No requests match these filters." : "No requests yet. Choose New request to add the first one.",review:"Nothing is waiting for review."};
     $("#table").innerHTML = `<div class="empty">${text[tab]}</div>`;
     return;
   }
@@ -561,8 +562,8 @@ function drawRows(){
   if(tab === "requests") $("#table").innerHTML = table(
     ["No.","Stage (automatic)","Request type","Original request No.","Client","Name of client","Description","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
     rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1),esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
-  if(tab === "dev") $("#table").innerHTML = table([...commonHeads,"Start date","Estimated days","Estimated date","Update","Notes"],
-    rs.map(r => row([...common(r),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,act(r,"doneDate","done","Mark as done"),[r.notes]])));
+  if(tab === "dev") $("#table").innerHTML = table([commonHeads[0],"Status",...commonHeads.slice(1),"Start date","Estimated days","Estimated date","Developer done date","Update","Notes"],
+    rs.map(r => row([noBtn(r),badge(r),...common(r).slice(1),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,esc(r.doneDate),r.doneDate ? "" : act(r,"doneDate","done","Mark as done"),[r.notes]])));
   if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Discovery","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
     rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
       `<button class="btn main" data-act="review" data-no="${r.no}">${reviewed(r) || r.discovery ? "Change" : "Review"}</button>`])));
