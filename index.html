@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NCS - Customization Requests Tracker</title>
+<style>
+:root{--navy:#102a49;--text:#1b2f4d;--orange:#f28c28;--orange-dk:#a9540a;--blue:#2563c9;--card:#f3f6fa;--frame:#d9e2ec;--muted:#5b6675;--box:#fff6eb;--box-bd:#f1d2ad;--red:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);background:#fff}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--navy);color:#fff;padding:14px 24px 0;border-bottom:4px solid var(--orange)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+h1{font-size:19px;margin:0}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav button{background:none;border:0;color:#cfdaea;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap}
+nav button:hover{color:#fff}
+nav button[aria-current=page]{background:var(--orange);color:var(--navy);font-weight:700}
+main{padding:20px 24px 60px}
+h2{color:var(--navy);font-size:18px;margin:0 0 14px}
+.btn{border:1px solid var(--frame);background:#fff;border-radius:7px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--navy)}
+.btn.main{background:var(--orange);border-color:var(--orange);color:var(--navy);font-weight:700}
+.btn.danger{color:var(--red)}
+header .btn{background:transparent;color:#fff;border-color:#4a6180}
+:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px}
+.bar label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--orange-dk)}
+.bar select,.bar input{background:var(--box);border:1px solid var(--box-bd);border-radius:7px;padding:7px 9px;min-width:150px;font-size:14px;font-weight:400;color:var(--text)}
+.count{margin-left:auto;text-align:right;font-size:12px;color:var(--muted)}
+.count b{display:block;font-size:24px;line-height:1.1;color:var(--navy)}
+.wrap{overflow:auto;max-height:70vh;border:1px solid var(--frame);border-radius:9px}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;text-align:left;font-size:12px;padding:9px 10px;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--frame);white-space:nowrap;vertical-align:top;background:#fff}
+tbody tr:nth-child(even) td{background:var(--card)}
+td.wide{white-space:pre-wrap;min-width:230px;max-width:360px;overflow-wrap:anywhere}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1}
+th:first-child{z-index:3}
+td input{border:1px solid var(--frame);border-radius:6px;padding:4px 6px;background:#fff}
+td input[type=number]{width:70px}
+.link{border:0;background:none;color:var(--blue);font-weight:700;text-decoration:underline;cursor:pointer;padding:0 4px}
+.link.danger{color:var(--red)}
+.stage{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;background:#e6ecf4;color:var(--navy)}
+.s-progress{background:#dbe7fb;color:#17458f}
+.s-ready{background:#ffe3c2;color:#7a3c05}
+.s-delivered{background:#d8f0e6;color:#0f5a3e}
+.s-closed{background:#1f6b4c;color:#fff}
+.s-no{background:#f8dcda;color:#8c1d18}
+.late{color:var(--red);font-weight:700}
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}
+.master{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start}
+.side{border:1px solid var(--frame);border-radius:9px;overflow:hidden}
+.side h3{margin:0;padding:11px 14px;font-size:12px;background:var(--box);color:var(--orange-dk);border-bottom:1px solid var(--box-bd)}
+.side button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--frame);background:#fff;padding:11px 14px;text-align:left;cursor:pointer}
+.side button:last-child{border-bottom:0}
+.side button:hover{background:var(--card)}
+.side button[aria-current=page]{background:var(--navy);color:#fff;font-weight:700}
+.addform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.addform input{flex:1 1 220px;max-width:420px;border:1px solid #b9c5d3;border-radius:7px;padding:8px 10px}
+.opt{display:flex;gap:8px;align-items:center;margin-top:16px}
+dialog{border:0;border-radius:12px;padding:0;width:min(880px,95vw);max-height:92vh;color:var(--text)}
+dialog::backdrop{background:rgba(16,42,73,.55)}
+dialog h2{background:var(--navy);color:#fff;margin:0;padding:14px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:18px 20px}
+.grid label{display:grid;gap:4px;align-content:start;font-size:12px;font-weight:600;color:var(--navy)}
+.grid .full{grid-column:1/-1}
+.grid input,.grid select,.grid textarea{width:100%;border:1px solid #b9c5d3;border-radius:7px;padding:8px;font-size:14px;font-weight:400;background:#fff}
+.grid output{padding:8px;background:var(--card);border-radius:7px;font-size:14px;font-weight:400;min-height:38px}
+.err{color:var(--red);font-weight:600;padding:0 20px;margin:0}
+.foot{display:flex;gap:10px;padding:14px 20px 18px;justify-content:flex-end}
+.foot .danger{margin-right:auto}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:9px;display:none;gap:14px;align-items:center;z-index:9;max-width:92vw}
+#toast.on{display:flex}
+#toast button{background:none;border:0;color:#ffc07f;font-weight:700;cursor:pointer}
+@media(max-width:760px){
+  header,main{padding-left:14px;padding-right:14px}
+  .master{grid-template-columns:1fr}
+  .bar label{flex:1 1 140px}
+  .bar select,.bar input{min-width:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>NCS - Customization Requests Tracker</h1>
+    <div class="tools">
+      <button class="btn" data-act="csv">Export to Excel (CSV)</button>
+      <button class="btn" data-act="backup">Save backup</button>
+      <button class="btn" data-act="restore">Load backup</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <nav id="nav" aria-label="Main screens"></nav>
+</header>
+<main id="main"></main>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form id="form" novalidate></form></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ---------- Master data starts empty. Fill it from the MASTER DATA screens. ---------- */
+const DEFAULT_LISTS = {
+  consultants: [],
+  developers: [],
+  clients: [],
+  departments: [],
+  types: []
+};
+/* list key -> screen title, single name, field used in the requests */
+const MASTER = {
+  consultants:["Consultants","consultant","consultant"],
+  developers:["Developers","developer","developer"],
+  clients:["Clients / Projects","client or project","client"],
+  departments:["Departments","department","dept"],
+  types:["Request Types","request type","type"]
+};
+const KEY = "ncs-customization-tracker-v1";
+
+/* ---------- Request fields: key, label, kind ---------- */
+const FIELDS = [
+  ["type","Request type","types"],["orig","Original request No.","number"],["client","Client *","clients"],
+  ["point","Customization request *","area"],
+  ["consultant","Consultant (requested by)","consultants"],["dept","Requested for department","departments"],["developer","Developer","developers"],
+  ["tdd","TDD (Yes / No)","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management","text"],
+  ["doable","Doable / Not Doable","doable"],["startDate","Start date","date"],["days","Estimated days","number"],
+  ["est","Estimated date (automatic)","est"],
+  ["doneDate","Developer done date","date"],["delDate","Delivered date","date"],["closeDate","Closed date","date"],
+  ["notes","Notes","area"]
+];
+const DATA_KEYS = FIELDS.map(f => f[0]).filter(k => k !== "est");
+const STAGES = {"New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Doable":"s-no"};
+const TABS = {requests:"Requests",dev:"List of Customisation",con:"Consultant List",master:"MASTER DATA"};
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const today = () => iso(new Date());
+const yn = v => v ? "Yes" : "No";
+const same = (a,b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const freshDb = () => ({lists:JSON.parse(JSON.stringify(DEFAULT_LISTS)),requests:[],skipWeekend:false});
+
+function clean(raw){
+  if(!raw || !Array.isArray(raw.requests) || !raw.lists) throw new Error("This is not a tracker backup file.");
+  const out = freshDb(), seen = new Set();
+  for(const k in out.lists) if(Array.isArray(raw.lists[k])) out.lists[k] = raw.lists[k].map(String);
+  out.skipWeekend = !!raw.skipWeekend;
+  out.requests = raw.requests.map(r => {
+    const no = Number(r && r.no);
+    if(!Number.isInteger(no) || no < 1 || seen.has(no)) throw new Error("The backup has a missing or repeated request number.");
+    seen.add(no);
+    const o = {no};
+    DATA_KEYS.forEach(k => o[k] = r[k] == null ? "" : String(r[k]));
+    return o;
+  });
+  return out;
+}
+function load(){
+  try{ const s = localStorage.getItem(KEY); return s ? clean(JSON.parse(s)) : freshDb(); }
+  catch(e){ console.error(e); return freshDb(); }
+}
+let db = load(), tab = "requests", list = "consultants", listSearch = "", editing = null, undoData = null, toastTimer;
+const filters = {requests:{},dev:{},con:{}};
+
+function toast(msg, undo){
+  clearTimeout(toastTimer);
+  undoData = undo || null;
+  $("#toast").innerHTML = `<span>${esc(msg)}</span>${undo ? '<button data-act="undo">Undo</button>' : ""}`;
+  $("#toast").classList.add("on");
+  toastTimer = setTimeout(() => $("#toast").classList.remove("on"), 7000);
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch(e){ toast("Could not save in this browser. Use Save backup now."); return false; }
+}
+/* Runs a change, saves it and offers Undo */
+function change(msg, fn){
+  const before = JSON.stringify(db);
+  fn();
+  if(save()) toast(msg, before);
+}
+function est(r){
+  const n = Math.min(Math.ceil(Number(r.days)), 3650);
+  if(!r.startDate || !(n > 0)) return "";
+  const d = new Date(r.startDate + "T12:00:00");
+  if(isNaN(d)) return "";
+  if(!db.skipWeekend) d.setDate(d.getDate() + n);
+  else for(let left = n; left > 0;){
+    d.setDate(d.getDate() + 1);
+    if(d.getDay() !== 5 && d.getDay() !== 6) left--;
+  }
+  return iso(d);
+}
+function stage(r){
+  if(r.closeDate) return "Closed";
+  if(r.delDate) return "Delivered";
+  if(r.doneDate) return "Ready to deliver";
+  if(r.doable === "Not Doable") return "Not Doable";
+  if(r.startDate) return "In progress";
+  if(r.doable === "Doable") return "Waiting to start";
+  return "New";
+}
+const isLate = r => !r.doneDate && r.doable !== "Not Doable" && est(r) !== "" && est(r) < today();
+const badge = r => `<span class="stage ${STAGES[stage(r)]}">${stage(r)}</span>`;
+const estCell = r => `<span class="${isLate(r) ? "late" : ""}">${esc(est(r))}${isLate(r) ? " (late)" : ""}</span>`;
+const noBtn = r => `<button class="link" data-act="edit" data-no="${r.no}" aria-label="Edit request ${r.no}">${r.no}</button>`;
+const find = no => db.requests.find(r => r.no === Number(no));
+function options(items, val, empty){
+  const all = val && !items.includes(val) ? [...items, val] : items;
+  return `<option value="">${esc(empty)}</option>` + all.map(x => `<option value="${esc(x)}"${x === val ? " selected" : ""}>${esc(x)}</option>`).join("");
+}
+const table = (heads, rows) => `<table><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+const row = cells => `<tr>${cells.map(c => Array.isArray(c) ? `<td class="wide" dir="auto">${esc(c[0])}</td>` : `<td>${c}</td>`).join("")}</tr>`;
+
+/* ---------- Screens ---------- */
+function filterBar(keys){
+  const f = filters[tab];
+  const defs = {developer:["Developer",db.lists.developers],consultant:["Consultant",db.lists.consultants],client:["Client",db.lists.clients],dept:["Department",db.lists.departments],stage:["Stage",Object.keys(STAGES)]};
+  return keys.map(k => `<label>${defs[k][0]}<select data-filter="${k}">${options(defs[k][1], f[k] || "", "All")}</select></label>`).join("");
+}
+function draw(){
+  $("#nav").innerHTML = Object.entries(TABS).map(([k,v]) => `<button data-tab="${k}"${k === tab ? ' aria-current="page"' : ""}>${v}</button>`).join("");
+  if(tab === "master") return drawMaster();
+  const heads = {requests:"Requests",dev:"List of Customisation - Developer screen",con:"Consultant List - Deliver to the customer, then close"};
+  const keys = {requests:["developer","consultant","client","dept","stage"],dev:["developer","client","dept"],con:["consultant","client","dept"]};
+  $("#main").innerHTML = `<h2>${heads[tab]}</h2><div class="bar">
+    ${tab === "requests" ? `<label>Search<input type="search" data-filter="q" value="${esc(filters.requests.q || "")}" placeholder="Request, notes, No."></label>` : ""}
+    ${filterBar(keys[tab])}
+    ${tab === "requests" ? '<button class="btn main" data-act="new">New request</button>' : ""}
+    <div class="count"><b id="count"></b>Open requests</div></div><div class="wrap" id="table"></div>`;
+  drawRows();
+}
+function drawRows(){
+  const f = filters[tab], q = (f.q || "").trim().toLowerCase();
+  let rs = db.requests.filter(r =>
+    ["developer","consultant","client","dept"].every(k => !f[k] || r[k] === f[k]) &&
+    (!f.stage || stage(r) === f.stage) &&
+    (!q || [r.no,r.point,r.notes,r.client,r.discovery].join(" ").toLowerCase().includes(q)));
+  if(tab === "dev") rs = rs.filter(r => !["Not Doable","Ready to deliver","Delivered","Closed"].includes(stage(r)));
+  if(tab === "con") rs = rs.filter(r => ["Ready to deliver","Delivered"].includes(stage(r)));
+  $("#count").textContent = rs.filter(r => !["Closed","Not Doable"].includes(stage(r))).length;
+  if(!rs.length){
+    const text = {
+      requests: db.requests.length ? "No requests match these filters."
+        : !db.lists.clients.length ? "Start with MASTER DATA: add your clients and other lists, then come back to add requests."
+        : "No requests yet. Choose New request to add the first one.",
+      dev:"No open requests for the developer.",
+      con:"Nothing is waiting for delivery or closing."
+    };
+    $("#table").innerHTML = `<div class="empty">${text[tab]}</div>`;
+    return;
+  }
+  if(tab === "requests") $("#table").innerHTML = table(
+    ["No.","Stage (automatic)","Request type","Original request No.","Client","Customization request","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
+    rs.map(r => row([noBtn(r),badge(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd),esc(r.reqDate),[r.discovery],esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]])));
+  if(tab === "dev") $("#table").innerHTML = table(
+    ["No.","Request type","Original request No.","Client","Point","Consultant","Requested for department","Developer","TDD","Start date","Estimated days","Estimated date","Update","Notes"],
+    rs.map(r => row([noBtn(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd),
+      `<input type="date" data-inline="startDate" data-no="${r.no}" value="${esc(r.startDate)}" aria-label="Start date, request ${r.no}">`,
+      `<input type="number" min="0" data-inline="days" data-no="${r.no}" value="${esc(r.days)}" aria-label="Estimated days, request ${r.no}">`,
+      `<span id="est-${r.no}">${estCell(r)}</span>`,
+      `<button class="btn main" data-act="done" data-no="${r.no}">Mark as done</button>`,[r.notes]])));
+  if(tab === "con") $("#table").innerHTML = table(
+    ["No.","Request type","Original request No.","Client","Point","Consultant","Requested for department","Developer","TDD","Developer done date","Next step","Delivered date","Update","Notes"],
+    rs.map(r => row([noBtn(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd),esc(r.doneDate),
+      r.delDate ? "Close the request" : "Deliver to the customer",esc(r.delDate),
+      r.delDate ? `<button class="btn main" data-act="close" data-no="${r.no}">Close</button>` : `<button class="btn main" data-act="deliver" data-no="${r.no}">Mark as delivered</button>`,[r.notes]])));
+}
+
+/* ---------- MASTER DATA ---------- */
+const used = (key, name) => db.requests.filter(r => r[MASTER[key][2]] === name).length;
+function drawMaster(){
+  const [title, single] = MASTER[list];
+  $("#main").innerHTML = `<h2>MASTER DATA</h2><div class="master">
+    <div class="side"><h3>LISTS OF MASTER DATA</h3>${Object.entries(MASTER).map(([k,m]) => `<button data-list="${k}"${k === list ? ' aria-current="page"' : ""}><span>${m[0]}</span><span>${db.lists[k].length}</span></button>`).join("")}</div>
+    <section><h2>${title}</h2>
+      <form class="addform" id="addForm"><input name="name" dir="auto" maxlength="120" autocomplete="off" placeholder="New ${single}" aria-label="New ${single}"><button class="btn main">Add</button></form>
+      <div class="bar"><label>Search<input type="search" id="listSearch" value="${esc(listSearch)}"></label></div>
+      <div class="wrap" id="masterTable"></div>
+      <label class="opt"><input type="checkbox" id="weekend"${db.skipWeekend ? " checked" : ""}> Skip Friday and Saturday when calculating the estimated date</label>
+    </section></div>`;
+  drawMasterRows();
+}
+function drawMasterRows(){
+  const q = listSearch.trim().toLowerCase();
+  const items = db.lists[list].map((name,i) => ({name,i})).filter(x => x.name.toLowerCase().includes(q));
+  $("#masterTable").innerHTML = items.length ? table(["No.","Name","Used in requests","Actions"], items.map(x => row([x.i + 1,[x.name],used(list,x.name),
+    `<button class="link" data-act="rename" data-i="${x.i}">Rename</button> <button class="link danger" data-act="remove" data-i="${x.i}">Delete</button>`])))
+    : `<div class="empty">${db.lists[list].length ? "No names match your search." : "This list is empty. Type a name above and choose Add."}</div>`;
+}
+function renameItem(i){
+  const old = db.lists[list][i], input = prompt("New name", old);
+  if(input === null) return;
+  const name = input.trim();
+  if(!name || name === old) return;
+  if(db.lists[list].some((x,j) => j !== i && same(x,name))) return toast("This name is already in the list.");
+  const field = MASTER[list][2];
+  change("Name changed.", () => {
+    db.lists[list][i] = name;
+    db.requests.forEach(r => { if(r[field] === old) r[field] = name; });
+    Object.values(filters).forEach(f => { if(f[field] === old) f[field] = name; });
+  });
+  drawMaster();
+}
+function removeItem(i){
+  const name = db.lists[list][i], n = used(list, name);
+  if(n) return toast(`Cannot delete "${name}". It is used in ${n} request(s).`);
+  change(`"${name}" deleted.`, () => {
+    db.lists[list].splice(i, 1);
+    Object.values(filters).forEach(f => { if(f[MASTER[list][2]] === name) delete f[MASTER[list][2]]; });
+  });
+  drawMaster();
+}
+
+/* ---------- Request form ---------- */
+function openForm(no){
+  const r = no ? find(no) : {reqDate:today()};
+  if(!r) return;
+  editing = no ? Number(no) : null;
+  $("#form").innerHTML = `<h2 id="dlgTitle">${no ? "Request No. " + r.no : "New request"}</h2><div class="grid">` + FIELDS.map(([k,label,kind]) => {
+    const v = r[k] || "";
+    let c;
+    if(kind === "area") c = `<textarea name="${k}" rows="3" dir="auto">${esc(v)}</textarea>`;
+    else if(kind === "est") c = `<output id="estOut">${esc(est(r))}</output>`;
+    else if(kind === "yn") c = `<select name="${k}">${options(["Yes","No"],v,"Choose")}</select>`;
+    else if(kind === "doable") c = `<select name="${k}">${options(["Doable","Not Doable"],v,"Not decided")}</select>`;
+    else if(db.lists[kind]) c = `<select name="${k}">${options(db.lists[kind],v,db.lists[kind].length ? "Choose" : "Empty - add in MASTER DATA")}</select>`;
+    else c = `<input name="${k}" type="${kind}" dir="auto"${kind === "number" ? ' min="0"' : ""} value="${esc(v)}">`;
+    return `<label${kind === "area" ? ' class="full"' : ""}>${label}${c}</label>`;
+  }).join("") + `</div><p class="err" id="err" role="alert"></p><div class="foot">
+    ${no ? '<button type="button" class="btn danger" data-act="delete">Delete request</button>' : ""}
+    <button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">Save request</button></div>`;
+  $("#dlg").showModal();
+}
+function formValues(){
+  const o = {};
+  new FormData($("#form")).forEach((v,k) => o[k] = String(v).trim());
+  return o;
+}
+function check(o){
+  if(!o.client) return db.lists.clients.length ? "Choose the client." : "Add the client in MASTER DATA first.";
+  if(!o.point) return "Write the customization request.";
+  if(o.orig && (!find(o.orig) || Number(o.orig) === editing)) return "The original request No. was not found.";
+  if(o.days && !(Number(o.days) >= 0)) return "Estimated days must be zero or more.";
+  if(o.doneDate && o.doable === "Not Doable") return "A Not Doable request cannot have a done date.";
+  if(o.startDate && o.doneDate && o.doneDate < o.startDate) return "The developer done date is before the start date.";
+  if(o.delDate && !o.doneDate) return "Enter the developer done date before the delivered date.";
+  if(o.delDate && o.delDate < o.doneDate) return "The delivered date is before the developer done date.";
+  if(o.closeDate && !o.delDate) return "Enter the delivered date before the closed date.";
+  if(o.closeDate && o.closeDate < o.delDate) return "The closed date is before the delivered date.";
+  return "";
+}
+
+/* ---------- Export and backup ---------- */
+function download(name, text, type){
+  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], {type}));
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportCsv(){
+  const cell = v => { let s = String(v ?? ""); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const heads = ["No.","Request type","Original request No.","Client","Customization request","Consultant (requested by)","Requested for department","Developer","TDD (Yes / No)","Requested date","Discovery from Management","Doable / Not Doable","Start Date","Estimated days","Estimated date","Developer done date","Developer done (Yes / No)","Delivered date","Delivered (Yes / No)","Closed date","Closed (Yes / No)","Stage (automatic)","Notes"];
+  const lines = db.requests.map(r => [r.no,r.type,r.orig,r.client,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
+  download(`NCS_Customization_Requests_${today()}.csv`, "\uFEFF" + [heads,...lines].map(l => l.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  if(b.dataset.tab){ tab = b.dataset.tab; return draw(); }
+  if(b.dataset.list){ list = b.dataset.list; listSearch = ""; return drawMaster(); }
+  const r = find(b.dataset.no);
+  switch(b.dataset.act){
+    case "new": openForm(); break;
+    case "edit": openForm(b.dataset.no); break;
+    case "cancel": $("#dlg").close(); break;
+    case "delete":
+      if(confirm(`Delete request No. ${editing}?`)){
+        change("Request deleted.", () => db.requests = db.requests.filter(x => x.no !== editing));
+        $("#dlg").close(); draw();
+      }
+      break;
+    case "done": change(`Request ${r.no} is done.`, () => r.doneDate = today()); drawRows(); break;
+    case "deliver": change(`Request ${r.no} is delivered.`, () => r.delDate = today()); drawRows(); break;
+    case "close": change(`Request ${r.no} is closed.`, () => r.closeDate = today()); drawRows(); break;
+    case "rename": renameItem(Number(b.dataset.i)); break;
+    case "remove": removeItem(Number(b.dataset.i)); break;
+    case "undo": if(undoData){ db = JSON.parse(undoData); if(save()) toast("Change undone."); draw(); } break;
+    case "csv": exportCsv(); break;
+    case "backup": download(`NCS_Tracker_Backup_${today()}.json`, JSON.stringify(db,null,2), "application/json"); break;
+    case "restore": $("#file").click(); break;
+  }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if(t.dataset.filter){ filters[tab][t.dataset.filter] = t.value; drawRows(); }
+  else if(t.id === "listSearch"){ listSearch = t.value; drawMasterRows(); }
+  else if(t.form === $("#form") && (t.name === "startDate" || t.name === "days")) $("#estOut").textContent = est(formValues());
+});
+document.addEventListener("change", async e => {
+  const t = e.target;
+  if(t.dataset.inline){
+    const r = find(t.dataset.no);
+    if(t.dataset.inline === "days" && Number(t.value) < 0) t.value = "";
+    r[t.dataset.inline] = t.value;
+    save();
+    $("#est-" + r.no).innerHTML = estCell(r);
+  }
+  else if(t.id === "weekend"){ db.skipWeekend = t.checked; save(); }
+  else if(t.id === "file" && t.files[0]){
+    try{
+      const next = clean(JSON.parse(await t.files[0].text()));
+      if(confirm(`Replace the current data with this backup (${next.requests.length} requests)?`)){ change("Backup loaded.", () => db = next); draw(); }
+    }catch(err){ toast("Could not load the file. " + err.message); }
+    t.value = "";
+  }
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if(e.target.id === "addForm"){
+    const name = e.target.elements.name.value.trim();
+    if(!name) return;
+    if(db.lists[list].some(x => same(x,name))) return toast("This name is already in the list.");
+    change(`"${name}" added.`, () => db.lists[list].push(name));
+    listSearch = ""; drawMaster();
+    $("#addForm input").focus();
+  }
+  if(e.target.id === "form"){
+    const o = formValues(), err = check(o);
+    $("#err").textContent = err;
+    if(err) return;
+    change("Request saved.", () => {
+      if(editing) Object.assign(find(editing), o);
+      else db.requests.push({no:Math.max(0,...db.requests.map(r => r.no)) + 1, ...o});
+    });
+    $("#dlg").close(); draw();
+  }
+});
+/* Keep two open tabs of the same browser in step */
+window.addEventListener("storage", e => { if(e.key === KEY && !$("#dlg").open){ db = load(); draw(); } });
+draw();
+</script>
+</body>
+</html>
