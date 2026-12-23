@@ -165,7 +165,7 @@ const FIELDS = [
   ["type","New request or existing","reqtype"],["orig","Original request No.","number"],["client","Client *","clients"],["clientName","Name of client","text"],
   ["point","Description *","area"],
   ["consultant","Consultant (requested by)","consultants"],["dept","Requested for department","departments"],["developer","Developer","developers"],
-  ["tdd","TDD (Yes / No)","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management","text"],
+  ["tdd","TDD (Yes / No)","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management (Yes / No)","yn"],
   ["doable","Doable / Not Doable","doable"],["startDate","Start date","date"],["days","Estimated days","number"],
   ["est","Estimated date (automatic)","est"],
   ["doneDate","Developer done date","date"],["delDate","Delivered date","date"],["closeDate","Closed date","date"],
@@ -174,10 +174,10 @@ const FIELDS = [
 const DATA_KEYS = FIELDS.map(f => f[0]).filter(k => k !== "est");
 /* What each role may change. The same limits are in the Firestore rules. */
 const NEW_FIELDS = ["consultant","dept","type","orig","client","clientName","reqDate","point"];
-const REVIEW_FIELDS = ["doable","developer","startDate","days","est","tdd","discovery","notes"];
+const REVIEW_FIELDS = ["discovery","doable","developer","startDate","days","est","tdd","notes"];
 const DEV_FIELDS = ["doneDate","notes"];
 const REQUEST_TYPES = ["New request","Existing request"];
-const STAGES = {"New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Doable":"s-no"};
+const STAGES = {"New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Approved":"s-no","Not Doable":"s-no"};
 const TABS = {requests:"Requests",review:"Management Review",dev:"List of Customisation",con:"Consultant List"};
 const ROLE_TABS = {Consultant:["con"],Developer:["requests","dev"]};
 
@@ -403,6 +403,7 @@ function stage(r){
   if(r.closeDate) return "Closed";
   if(r.delDate) return "Delivered";
   if(r.doneDate) return "Ready to deliver";
+  if(r.discovery === "No") return "Not Approved";
   if(r.doable === "Not Doable") return "Not Doable";
   if(r.startDate) return r.startDate > today() ? "Waiting to start" : "In progress";
   if(r.doable === "Doable") return "Waiting to start";
@@ -413,9 +414,12 @@ function check(o){
   if(isConsultant() && !o.dept && !reviewed(o)) return (me.departments || []).length ? "Choose the department." : "Your account has no departments. Ask the administrator to add them.";
   if(!editing && !o.consultant) return "Choose the consultant.";
   if(!o.point) return "Write the description.";
-  if(o.doable === "Doable" && !o.developer) return "Choose the developer.";
-  if(o.doable === "Doable" && !o.startDate) return "Enter the start date.";
-  if(o.doable === "Doable" && !(Number(o.days) > 0)) return "Enter the estimated days.";
+  if(o.doneDate && o.discovery === "No") return "A request that management did not approve cannot have a done date.";
+  const go = o.doable === "Doable" && o.discovery !== "No";
+  if(go && !o.discovery) return "Choose Yes or No in Discovery from Management.";
+  if(go && !o.developer) return "Choose the developer.";
+  if(go && !o.startDate) return "Enter the start date.";
+  if(go && !(Number(o.days) > 0)) return "Enter the estimated days.";
   if(o.orig && (!find(o.orig) || Number(o.orig) === editing)) return "The original request No. was not found.";
   if(o.days && !(Number(o.days) >= 0)) return "Estimated days must be zero or more.";
   if(o.doneDate && o.doable === "Not Doable") return "A Not Doable request cannot have a done date.";
@@ -426,7 +430,7 @@ function check(o){
   if(o.closeDate && o.closeDate < o.delDate) return "The closed date is before the delivered date.";
   return "";
 }
-const isLate = r => !r.doneDate && r.doable !== "Not Doable" && est(r) !== "" && est(r) < today();
+const isLate = r => !r.doneDate && r.discovery !== "No" && r.doable !== "Not Doable" && est(r) !== "" && est(r) < today();
 const badge = r => `<span class="tag ${STAGES[stage(r)]}">${stage(r)}</span>`;
 const estCell = r => `<span class="${isLate(r) ? "late" : ""}">${esc(est(r))}${isLate(r) ? " (late)" : ""}</span>`;
 const noBtn = r => `<button class="link" data-act="edit" data-no="${r.no}" aria-label="Open request ${r.no}">${r.no}</button>`;
@@ -495,7 +499,7 @@ function drawRows(){
     (!q || [r.no,r.point,r.notes,r.client,r.clientName,r.discovery].join(" ").toLowerCase().includes(q)));
   if(tab === "dev") rs = rs.filter(r => ["Waiting to start","In progress"].includes(stage(r)));
   if(tab === "review") rs = rs.filter(r => !["Ready to deliver","Delivered","Closed"].includes(stage(r)));
-  $("#count").textContent = rs.filter(r => !["Closed","Not Doable"].includes(stage(r))).length;
+  $("#count").textContent = rs.filter(r => !["Closed","Not Approved","Not Doable"].includes(stage(r))).length;
   if(!rs.length){
     const text = {requests:db.requests.length ? "No requests match these filters." : !db.lists.clients.length ? "The lists are empty. An admin fills them in Admin, MASTER DATA." : "No requests yet.",
       dev:"No open requests for the developer.",con:visible().length ? "No requests match these filters." : "No requests yet. Choose New request to add the first one.",review:"Nothing is waiting for review."};
@@ -508,12 +512,12 @@ function drawRows(){
   const commonHeads = ["No.","Request type","Original request No.","Client","Name of client","Description","Consultant","Requested for department","Developer","TDD"];
   if(tab === "requests") $("#table").innerHTML = table(
     ["No.","Stage (automatic)","Request type","Original request No.","Client","Name of client","Description","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
-    rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1),esc(r.reqDate),[r.discovery],esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
+    rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1),esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
   if(tab === "dev") $("#table").innerHTML = table([...commonHeads,"Start date","Estimated days","Estimated date","Update","Notes"],
     rs.map(r => row([...common(r),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,act(r,"doneDate","done","Mark as done"),[r.notes]])));
-  if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
-    rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.reqDate),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
-      `<button class="btn main" data-act="review" data-no="${r.no}">${reviewed(r) ? "Change" : "Review"}</button>`])));
+  if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Discovery","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
+    rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
+      `<button class="btn main" data-act="review" data-no="${r.no}">${reviewed(r) || r.discovery ? "Change" : "Review"}</button>`])));
   if(tab === "con"){
     const mine = isConsultant();
     const next = r => r.delDate ? (r.closeDate ? "" : act(r,"closeDate","close","Close")) : r.doneDate ? act(r,"delDate","deliver","Mark as delivered") : "";
