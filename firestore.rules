@@ -47,6 +47,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // The last used request number. A consultant can only move it forward by one
+    match /config/counter {
+      allow get: if active();
+      allow create, update: if isManager() && validCounter(request.resource.data);
+      allow update: if active() && my().role == 'Consultant' && validCounter(request.resource.data)
+        && request.resource.data.last == resource.data.last + 1;
+      allow delete: if false;
+    }
+    function validCounter(d) {
+      return d.keys().hasOnly(['last']) && d.last is int && d.last >= 0;
+    }
+
     // ---------- Requests ----------
     function requestFields() {
       return ['type', 'orig', 'client', 'clientName', 'point', 'consultant', 'dept', 'developer', 'tdd', 'reqDate', 'discovery',
@@ -72,6 +84,9 @@ service cloud.firestore {
         && d.discovery == '' && d.doable == '' && d.startDate == '' && d.days == ''
         && d.doneDate == '' && d.delDate == '' && d.closeDate == '';
     }
+    function nextNumber(no) {
+      return getAfter(/databases/$(database)/documents/config/counter).data.last == int(no);
+    }
     // The request itself can change only until management starts the review
     function notReviewed() {
       return resource.data.doable == '' && resource.data.developer == '' && resource.data.startDate == '';
@@ -88,9 +103,12 @@ service cloud.firestore {
         && changedOnly(['doneDate', 'notes', 'updatedBy', 'updatedAt']);
     }
     match /requests/{no} {
-      allow read: if active();
+      // Consultants and developers read only their own requests. Management reads all
+      allow read: if isManager()
+        || (active() && my().role == 'Consultant' && resource.data.consultant == my().name)
+        || (active() && my().role == 'Developer' && resource.data.developer == my().name);
       allow create: if active() && no.matches('[1-9][0-9]*') && validRequest(request.resource.data)
-        && (isManager() || consultantCreates(request.resource.data));
+        && (isManager() || (consultantCreates(request.resource.data) && nextNumber(no)));
       allow update: if active() && validRequest(request.resource.data)
         && (isManager() || consultantUpdates() || developerUpdates());
       allow delete: if isManager();
