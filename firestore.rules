@@ -85,7 +85,8 @@ service cloud.firestore {
     function consultantCreates(d) {
       return my().role == 'Consultant' && d.consultant == my().name && d.dept in my().departments
         && d.get('clientOk', '') in ['Yes', 'No']
-        && d.developer == '' && d.tdd == '' && d.notes == ''
+        && d.tdd in ['Yes', 'No']
+        && d.developer == '' && d.notes == ''
         && d.discovery == '' && d.doable == '' && d.startDate == '' && d.days == ''
         && d.doneDate == '' && d.delDate == '' && d.closeDate == '';
     }
@@ -100,7 +101,7 @@ service cloud.firestore {
       return my().role == 'Consultant' && resource.data.consultant == my().name
         && (changedOnly(['delDate', 'closeDate', 'updatedBy', 'updatedAt'])
           || (notReviewed()
-            && changedOnly(['type', 'orig', 'client', 'clientName', 'clientOk', 'point', 'dept', 'reqDate', 'updatedBy', 'updatedAt'])
+            && changedOnly(['type', 'orig', 'client', 'clientName', 'clientOk', 'tdd', 'point', 'dept', 'reqDate', 'updatedBy', 'updatedAt'])
             && (request.resource.data.dept == resource.data.dept || request.resource.data.dept in my().departments)));
     }
     function developerUpdates() {

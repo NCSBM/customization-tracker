@@ -47,6 +47,7 @@ nav details{position:relative}
 nav summary::after{content:" \25BE"}
 .menu{position:absolute;left:0;top:100%;z-index:20;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(15,27,51,.18);padding:8px;min-width:200px}
 .menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:9px;padding:10px 12px;cursor:pointer;font-weight:600}
+.menu .wipe{color:var(--red);border-top:1px solid var(--line);border-radius:0 0 9px 9px}
 .menu button:hover{background:var(--soft)}
 .viewas{font-size:12px;font-weight:600;color:var(--muted)}
 .viewas select{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;font-size:14px;font-weight:400;color:var(--text);max-width:220px}
@@ -170,7 +171,7 @@ const FIELDS = [
   ["type","New request or existing","reqtype"],["orig","Original request No.","number"],["client","Client *","clients"],["clientName","Name of client","text"],["clientOk","Client approved? (Yes / No) *","yn"],
   ["point","Description *","area"],
   ["consultant","Consultant (requested by)","consultants"],["dept","Requested for department","departments"],["developer","Developer","developers"],
-  ["tdd","TDD (Yes / No)","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management (Yes / No)","yn"],
+  ["tdd","TDD (Yes / No) *","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management (Yes / No)","yn"],
   ["doable","Doable / Not Doable","doable"],["startDate","Start date","date"],["days","Estimated days","number"],
   ["est","Estimated date (automatic)","est"],
   ["doneDate","Developer done date","date"],["delDate","Delivered date","date"],["closeDate","Closed date","date"],
@@ -178,8 +179,8 @@ const FIELDS = [
 ];
 const DATA_KEYS = FIELDS.map(f => f[0]).filter(k => k !== "est");
 /* What each role may change. The same limits are in the Firestore rules. */
-const NEW_FIELDS = ["consultant","dept","type","orig","client","clientName","clientOk","reqDate","point"];
-const REVIEW_FIELDS = ["discovery","doable","developer","startDate","days","est","tdd","notes"];
+const NEW_FIELDS = ["consultant","dept","type","orig","client","clientName","clientOk","tdd","reqDate","point"];
+const REVIEW_FIELDS = ["discovery","doable","developer","startDate","days","est","notes"];
 const DEV_FIELDS = ["doneDate","notes"];
 const REQUEST_TYPES = ["New request","Existing request"];
 const WAITING_CLIENT = "Waiting for client approval";
@@ -263,6 +264,7 @@ const local = {
   async add(o){ db.requests.push({...readRequest(nextNo(), o),updatedBy:me.name,updatedAt:new Date()}); keep(); },
   async update(no,patch){ Object.assign(find(no), patch, {updatedBy:me.name,updatedAt:new Date()}); keep(); },
   async remove(no){ db.requests = db.requests.filter(r => r.no !== no); keep(); },
+  async removeAll(){ const n = db.requests.length; db.requests = []; keep(); return n; },
   async lists(fn){ fn(db.lists); keep(); },
   async renameInRequests(field,old,name){ db.requests.forEach(r => { if(r[field] === old) r[field] = name; }); keep(); },
   async importRequests(rs){ db.requests.push(...rs); db.requests.sort((a,b) => a.no - b.no); keep(); },
@@ -299,6 +301,14 @@ const cloud = {
   },
   update(no,patch){ return fb.f.updateDoc(ref("requests", String(no)), {...patch,...stamp()}); },
   remove(no){ return fb.f.deleteDoc(ref("requests", String(no))); },
+  async removeAll(){
+    const all = fb.f.collection(fb.fs,"requests"), docs = (await fb.f.getDocsFromServer(all)).docs;
+    await batches(docs, (b,d) => b.delete(d.ref));
+    /* The numbers start again from 1, unless someone added a request meanwhile */
+    const left = (await fb.f.getDocsFromServer(all)).docs.map(d => Number(d.id));
+    await fb.f.setDoc(ref("config","counter"), {last:Math.max(0, ...left)});
+    return docs.length;
+  },
   lists(fn){
     const job = () => fb.f.runTransaction(fb.fs, async tx => {
       const lists = readLists((await tx.get(ref("config","lists"))).data());
@@ -353,7 +363,7 @@ function watchData(){
       const x = d.data({serverTimestamps:"estimate"});
       return {...readRequest(Number(d.id), x),updatedBy:x.updatedBy,updatedAt:x.updatedAt && x.updatedAt.toDate()};
     }).sort((a,b) => a.no - b.no);
-    if(!own && !s.metadata.fromCache && (!checked || nextNo() > checked)){ checked = nextNo(); syncCounter(checked - 1); }
+    if(!own && !s.metadata.fromCache && nextNo() !== checked){ if(nextNo() > checked) syncCounter(nextNo() - 1); checked = nextNo(); }
     refresh();
   }, fail));
   if(!own) dataStops.push(fb.f.onSnapshot(fb.f.collection(fb.fs,"users"), s => {
@@ -451,6 +461,7 @@ function check(o){
   if(!editing && !o.consultant) return "Choose the consultant.";
   if(!o.point) return "Write the description.";
   if(!editing && !o.clientOk) return "Choose Yes or No: did the client approve?";
+  if(!editing && !o.tdd) return "Choose Yes or No for the TDD.";
   if(o.clientOk === "No" && (reviewed(o) || o.discovery || o.doneDate)) return "The client has not approved this request, so management cannot review it yet.";
   if(o.doneDate && o.discovery === "No") return "A request that management did not approve cannot have a done date.";
   const go = o.doable === "Doable" && o.discovery !== "No";
@@ -507,7 +518,7 @@ function draw(){
   $("#nav").innerHTML = roleTabs().map(k => `<button data-tab="${k}"${cur(k === tab)}>${isConsultant() ? "My Requests" : isDeveloper() ? "My Orders" : TABS[k]}</button>`).join("") +
     (isManager() ? `<details><summary${cur(["users","master"].includes(tab))}>Admin</summary><div class="menu">
       ${isAdmin() ? '<button data-tab="users">Users</button>' : ""}<button data-tab="master">MASTER DATA</button>
-      <button data-act="backup">Save backup</button><button data-act="restore">Load backup</button></div></details>` : "");
+      <button data-act="backup">Save backup</button><button data-act="restore">Load backup</button>${isAdmin() ? '<button class="wipe" data-act="wipe">Remove all requests</button>' : ""}</div></details>` : "");
   if(tab === "master") return drawMaster();
   if(tab === "users") return drawUsers();
   const heads = {requests:"Requests",review:"Management Review - Decide, then set the developer, start date and estimated days",dev:isDeveloper() ? "My Orders" : "List of Customisation - Developer screen",con:isConsultant() ? "My Requests" : "Consultant List - All requests and their status"};
@@ -568,14 +579,14 @@ function drawRows(){
     rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1,5),esc(r.clientOk),...c.slice(5),esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
   if(tab === "dev") $("#table").innerHTML = table([commonHeads[0],"Status",...commonHeads.slice(1),"Start date","Estimated days","Estimated date","Developer done date","Update","Notes"],
     rs.map(r => row([noBtn(r),badge(r),...common(r).slice(1),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,esc(r.doneDate),r.doneDate ? "" : act(r,"doneDate","done","Mark as done"),[r.notes]])));
-  if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","Description","Requested date","Discovery","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
-    rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
+  if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","TDD","Description","Requested date","Discovery","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
+    rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),esc(r.tdd),[r.point],esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
       `<button class="btn main" data-act="review" data-no="${r.no}">${reviewed(r) || r.discovery ? "Change" : "Review"}</button>`])));
   if(tab === "con"){
     const mine = isConsultant();
     const next = r => stage(r) === WAITING_CLIENT ? act(r,"clientOk","clientok","Client approved") : r.delDate ? (r.closeDate ? "" : act(r,"closeDate","close","Close")) : r.doneDate ? act(r,"delDate","deliver","Mark as delivered") : "";
-    $("#table").innerHTML = table(["No.","Status","Update",...(mine ? [] : ["Consultant"]),"Department","Request type","Original request No.","Client","Name of client","Client approved","Description","Requested date","Developer","Start date","Estimated date","Developer done date","Delivered date","Closed date","Notes"],
-      rs.map(r => row([noBtn(r),badge(r),next(r),...(mine ? [] : [esc(r.consultant)]),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),esc(r.clientOk),[r.point],esc(r.reqDate),esc(r.developer),esc(r.startDate),estCell(r),esc(r.doneDate),esc(r.delDate),esc(r.closeDate),[r.notes]])));
+    $("#table").innerHTML = table(["No.","Status","Update",...(mine ? [] : ["Consultant"]),"Department","Request type","Original request No.","Client","Name of client","Client approved","TDD","Description","Requested date","Developer","Start date","Estimated date","Developer done date","Delivered date","Closed date","Notes"],
+      rs.map(r => row([noBtn(r),badge(r),next(r),...(mine ? [] : [esc(r.consultant)]),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),esc(r.clientOk),esc(r.tdd),[r.point],esc(r.reqDate),esc(r.developer),esc(r.startDate),estCell(r),esc(r.doneDate),esc(r.delDate),esc(r.closeDate),[r.notes]])));
   }
 }
 
@@ -763,6 +774,27 @@ async function saveRequest(){
   return Object.keys(patch).length ? run("Request saved.", () => store.update(r.no, patch)) : true;
 }
 
+/* ---------- Remove all requests (Global Admin) ---------- */
+const WIPE_WORD = "DELETE ALL";
+function saveBackup(){ download(`NCS_Tracker_Backup_${today()}.json`, JSON.stringify(db,null,2), "application/json"); }
+function openWipe(){
+  if(viewing()) return toast("View only. Nothing was changed.");
+  if(!db.requests.length) return toast("There are no requests to remove.");
+  $("#form").dataset.kind = "wipe";
+  $("#form").innerHTML = `<h2 id="dlgTitle">Remove all requests</h2><div class="grid">
+    <p class="full">This removes all ${db.requests.length} requests for everyone, and it cannot be undone. A backup file is saved on this computer first. Users and MASTER DATA stay. The numbers start again from 1.</p>
+    <label class="full">Type ${WIPE_WORD} to confirm<input name="word" autocomplete="off"></label></div>
+    <p class="err" id="err" role="alert"></p><div class="foot"><button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn danger">Remove all requests</button></div>`;
+  showDialog();
+}
+async function wipe(){
+  if(!isAdmin() || viewing()) return false;
+  if($("#form").elements.word.value.trim() !== WIPE_WORD){ $("#err").textContent = `Type ${WIPE_WORD} in capital letters.`; return false; }
+  saveBackup();
+  let n = 0;
+  return run(() => `${n} requests removed.`, async () => { n = await store.removeAll(); });
+}
+
 /* ---------- Export and backup ---------- */
 function download(name, text, type){
   const a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], {type}));
@@ -858,7 +890,8 @@ document.addEventListener("click", async e => {
       if(!u.active || confirm(`Deactivate ${u.name}? They lose access immediately.`)) run(u.active ? "User deactivated." : "User activated.", () => store.updateUser(u.uid, {active:!u.active}));
       break;
     case "csv": exportCsv(); break;
-    case "backup": download(`NCS_Tracker_Backup_${today()}.json`, JSON.stringify(db,null,2), "application/json"); break;
+    case "backup": saveBackup(); break;
+    case "wipe": openWipe(); break;
     case "restore": $("#file").click(); break;
   }
 });
@@ -916,7 +949,7 @@ document.addEventListener("submit", async e => {
       try{ await fb.u.signInWithEmailAndPassword(fb.auth, f.email.value.trim(), f.password.value); }
       catch(err){ $("#loginMsg").textContent = errorText(err); }
     }
-    if(e.target.id === "form" && await (e.target.dataset.kind === "user" ? saveUser() : saveRequest())) $("#dlg").close();
+    if(e.target.id === "form" && await ({user:saveUser,wipe}[e.target.dataset.kind] || saveRequest)()) $("#dlg").close();
   }finally{ if(button) button.disabled = false; }
 });
 /* Sign out after a period without activity */
