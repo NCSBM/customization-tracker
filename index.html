@@ -6,121 +6,157 @@
 <meta name="robots" content="noindex">
 <title>NCS - Customization Requests Tracker</title>
 <style>
-:root{--navy:#102a49;--text:#1b2f4d;--orange:#f28c28;--orange-dk:#a9540a;--blue:#2563c9;--card:#f3f6fa;--frame:#d9e2ec;--muted:#5b6675;--box:#fff6eb;--box-bd:#f1d2ad;--red:#b3261e}
+:root{--ink:#0f1b33;--text:#26344f;--muted:#5d6980;--bg:#eef1f9;--line:#dbe1ee;--soft:#e6eaf4;--gold:#e9b949;--gold-dk:#8a5a00;--cream:#fff8e8;--blue:#1d4ed8;--red:#b3261e;--green:#0b7a4b}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);background:#fff}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 Inter,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
-header{background:var(--navy);color:#fff;padding:14px 24px 0;border-bottom:4px solid var(--orange)}
-.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.tools{display:flex;gap:8px;flex-wrap:wrap}
-h1{font-size:19px;margin:0}
-nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
-nav button{background:none;border:0;color:#cfdaea;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap}
-nav button:hover{color:#fff}
-nav button[aria-current=page]{background:var(--orange);color:var(--navy);font-weight:700}
-main{padding:20px 24px 60px}
-h2{color:var(--navy);font-size:18px;margin:0 0 14px}
-.btn{border:1px solid var(--frame);background:#fff;border-radius:7px;padding:7px 13px;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--navy)}
-.btn.main{background:var(--orange);border-color:var(--orange);color:var(--navy);font-weight:700}
-.btn.danger{color:var(--red)}
-header .btn{background:transparent;color:#fff;border-color:#4a6180}
 :focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+h1,h2{color:var(--ink);margin:0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 13px;cursor:pointer;white-space:nowrap;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--gold);border-color:var(--gold);color:#2b1d00}
+.btn.danger{color:var(--red);background:#fff1f0;border-color:#f3c5c1}
+.btn:disabled{opacity:.55;cursor:default}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{background:#fff;border-radius:26px;border-top:4px solid var(--gold);box-shadow:0 24px 60px rgba(15,27,51,.18);padding:38px 42px;width:min(430px,100%);text-align:center}
+.card img{max-width:130px;max-height:140px;margin-bottom:14px}
+.card h1{font-size:24px}
+.card p{color:var(--muted);margin:4px 0 20px}
+.card label{display:grid;gap:4px;text-align:left;font-weight:600;font-size:12px;margin-bottom:12px}
+.card input{border:1px solid #b9c5d8;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:400}
+.card .btn{width:100%;padding:11px;margin-top:6px}
+.card .plain{border:0;background:none;color:var(--blue)}
+.card .msg{color:var(--red);font-weight:600;margin:12px 0 0;min-height:20px}
+/* shell */
+header{background:#fff;padding:14px 24px 0;border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.brand img{height:42px}
+.brand h1{font-size:18px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.who{background:var(--soft);border-radius:10px;padding:5px 12px;line-height:1.25}
+.who b{display:block;color:var(--ink)}
+.who span{font-size:12px;color:var(--gold-dk);font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+nav>button,nav summary{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;font-weight:600;color:var(--muted);list-style:none}
+nav>button:hover,nav summary:hover{color:var(--ink)}
+nav [aria-current=page]{color:var(--ink);border-bottom-color:var(--gold)}
+nav details{position:relative}
+nav summary::after{content:" \25BE"}
+.menu{position:absolute;left:0;top:100%;z-index:20;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(15,27,51,.18);padding:8px;min-width:200px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:9px;padding:10px 12px;cursor:pointer;font-weight:600}
+.menu button:hover{background:var(--soft)}
+.preview{background:#fff3cd;color:#5c4300;padding:9px 24px;font-weight:600}
+main{padding:22px 24px 70px}
+main h2{font-size:20px;margin-bottom:14px}
+.head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px}
-.bar label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--orange-dk)}
-.bar select,.bar input{background:var(--box);border:1px solid var(--box-bd);border-radius:7px;padding:7px 9px;min-width:150px;font-size:14px;font-weight:400;color:var(--text)}
+.bar label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}
+.bar select,.bar input{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:150px;font-size:14px;font-weight:400;color:var(--text)}
 .count{margin-left:auto;text-align:right;font-size:12px;color:var(--muted)}
-.count b{display:block;font-size:24px;line-height:1.1;color:var(--navy)}
-.wrap{overflow:auto;max-height:70vh;border:1px solid var(--frame);border-radius:9px}
+.count b{display:block;font-size:24px;line-height:1.1;color:var(--ink)}
+.wrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:16px;background:#fff}
 table{border-collapse:separate;border-spacing:0;width:100%}
-th{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;text-align:left;font-size:12px;padding:9px 10px;white-space:nowrap}
-td{padding:8px 10px;border-bottom:1px solid var(--frame);white-space:nowrap;vertical-align:top;background:#fff}
-tbody tr:nth-child(even) td{background:var(--card)}
+th{position:sticky;top:0;z-index:2;background:var(--soft);color:var(--ink);text-align:left;font-size:12px;padding:11px 10px;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top;background:#fff}
 td.wide{white-space:pre-wrap;min-width:230px;max-width:360px;overflow-wrap:anywhere}
 th:first-child,td:first-child{position:sticky;left:0;z-index:1}
 th:first-child{z-index:3}
-td input{border:1px solid var(--frame);border-radius:6px;padding:4px 6px;background:#fff}
+td input{border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff}
 td input[type=number]{width:70px}
+td small{display:block;color:var(--muted)}
 .link{border:0;background:none;color:var(--blue);font-weight:700;text-decoration:underline;cursor:pointer;padding:0 4px}
-.link.danger{color:var(--red)}
-.stage{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;background:#e6ecf4;color:var(--navy)}
-.s-progress{background:#dbe7fb;color:#17458f}
-.s-ready{background:#ffe3c2;color:#7a3c05}
-.s-delivered{background:#d8f0e6;color:#0f5a3e}
-.s-closed{background:#1f6b4c;color:#fff}
-.s-no{background:#f8dcda;color:#8c1d18}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;background:var(--soft);color:var(--ink);margin-right:4px}
+.s-progress{background:#dbe7fb;color:#17458f}.s-ready{background:#ffe9b8;color:#6b4700}
+.s-delivered{background:#d8f0e6;color:#0f5a3e}.s-closed{background:#1f6b4c;color:#fff}.s-no{background:#f8dcda;color:#8c1d18}
 .late{color:var(--red);font-weight:700}
 .empty{padding:44px 20px;text-align:center;color:var(--muted)}
-.master{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start}
-.side{border:1px solid var(--frame);border-radius:9px;overflow:hidden}
-.side h3{margin:0;padding:11px 14px;font-size:12px;background:var(--box);color:var(--orange-dk);border-bottom:1px solid var(--box-bd)}
-.side button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--frame);background:#fff;padding:11px 14px;text-align:left;cursor:pointer}
-.side button:last-child{border-bottom:0}
-.side button:hover{background:var(--card)}
-.side button[aria-current=page]{background:var(--navy);color:#fff;font-weight:700}
-.addform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.addform input{flex:1 1 220px;max-width:420px;border:1px solid #b9c5d3;border-radius:7px;padding:8px 10px}
 .opt{display:flex;gap:8px;align-items:center;margin-top:16px}
-dialog{border:0;border-radius:12px;padding:0;width:min(880px,95vw);max-height:92vh;color:var(--text)}
-dialog::backdrop{background:rgba(16,42,73,.55)}
-dialog h2{background:var(--navy);color:#fff;margin:0;padding:14px 20px}
+.sheet{min-width:900px}
+.sheet th,.sheet td{border-right:1px solid var(--line)}
+.sheet td{padding:0}
+.sheet td:first-child{width:46px;padding:7px;text-align:center;color:var(--muted);background:#f6f8fc}
+.sheet td input{width:100%;border:0;border-radius:0;padding:7px 10px;background:transparent}
+.sheet td input:focus{outline:2px solid var(--gold);outline-offset:-2px;background:var(--cream)}
+dialog{border:0;border-radius:18px;padding:0;width:min(880px,95vw);max-height:92vh;color:var(--text)}
+dialog::backdrop{background:rgba(15,27,51,.5)}
+dialog h2{padding:16px 20px;border-bottom:1px solid var(--line);font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:18px 20px}
-.grid label{display:grid;gap:4px;align-content:start;font-size:12px;font-weight:600;color:var(--navy)}
+.grid label{display:grid;gap:4px;align-content:start;font-size:12px;font-weight:600;color:var(--ink)}
 .grid .full{grid-column:1/-1}
-.grid input,.grid select,.grid textarea{width:100%;border:1px solid #b9c5d3;border-radius:7px;padding:8px;font-size:14px;font-weight:400;background:#fff}
-.grid output{padding:8px;background:var(--card);border-radius:7px;font-size:14px;font-weight:400;min-height:38px}
+.grid input:not([type=checkbox]),.grid select,.grid textarea{width:100%;border:1px solid #b9c5d8;border-radius:9px;padding:8px;font-size:14px;font-weight:400;background:#fff}
+.grid :disabled{background:#f1f3f8!important;color:var(--muted)}
+.grid output{padding:8px;background:#f1f3f8;border-radius:9px;font-size:14px;font-weight:400;min-height:38px}
+.grid fieldset{border:1px solid var(--line);border-radius:9px;display:flex;flex-wrap:wrap;gap:8px 18px}
+.grid fieldset label{display:flex;align-items:center;font-weight:400;font-size:14px}
+.note{padding:0 20px;color:var(--muted);margin:0 0 10px}
 .err{color:var(--red);font-weight:600;padding:0 20px;margin:0}
 .foot{display:flex;gap:10px;padding:14px 20px 18px;justify-content:flex-end}
 .foot .danger{margin-right:auto}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:9px;display:none;gap:14px;align-items:center;z-index:9;max-width:92vw}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:30;max-width:92vw}
 #toast.on{display:flex}
-#toast button{background:none;border:0;color:#ffc07f;font-weight:700;cursor:pointer}
-@media(max-width:760px){
-  header,main{padding-left:14px;padding-right:14px}
-  .master{grid-template-columns:1fr}
-  .bar label{flex:1 1 140px}
-  .bar select,.bar input{min-width:0;width:100%}
-}
+#toast button{background:none;border:0;color:#ffd77a;font-weight:700;cursor:pointer}
+@media(max-width:700px){header,main{padding-left:14px;padding-right:14px}.card{padding:28px 22px}.bar label{flex:1 1 140px}.bar select,.bar input{min-width:0;width:100%}}
 </style>
 </head>
 <body>
-<header>
-  <div class="top">
-    <h1>NCS - Customization Requests Tracker</h1>
-    <div class="tools">
-      <button class="btn" data-act="csv">Export to Excel (CSV)</button>
-      <button class="btn" data-act="backup">Save backup</button>
-      <button class="btn" data-act="restore">Load backup</button>
-      <input type="file" id="file" accept=".json,application/json" hidden>
+<section id="login">
+  <form class="card" id="loginForm">
+    <img src="logo.png" alt="NCS" onerror="this.remove()">
+    <h1>NCS Customization Tracker</h1>
+    <p id="loginHint">Loading...</p>
+    <div id="loginFields" hidden>
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn main">Sign in</button>
+      <button type="button" class="btn plain" data-act="forgot">Forgot password</button>
     </div>
-  </div>
-  <nav id="nav" aria-label="Main screens"></nav>
-</header>
-<main id="main"></main>
+    <button type="button" class="btn main" id="previewBtn" data-act="preview" hidden>Open preview</button>
+    <div class="msg" id="loginMsg" role="alert"></div>
+  </form>
+</section>
+
+<div id="shell" hidden>
+  <div class="preview" id="previewBar" hidden>Preview: Firebase is not connected. There is no login or protection, and data stays in this browser.</div>
+  <header>
+    <div class="top">
+      <div class="brand"><img src="logo.png" alt="" onerror="this.remove()"><h1>NCS Customization Tracker</h1></div>
+      <div class="tools">
+        <button class="btn" data-act="csv">Export to Excel (CSV)</button>
+        <div class="who"><b id="whoName"></b><span id="whoRole"></span></div>
+        <button class="btn" data-act="signout">Sign out</button>
+      </div>
+    </div>
+    <nav id="nav" aria-label="Main screens"></nav>
+  </header>
+  <main id="main"></main>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form id="form" novalidate></form></dialog>
 <div id="toast" role="status"></div>
 
-<script>
-"use strict";
-/* ---------- Master data starts empty. Fill it from the MASTER DATA screens. ---------- */
-const DEFAULT_LISTS = {
-  consultants: [],
-  developers: [],
-  clients: [],
-  departments: [],
-  types: []
+<script type="module">
+/* ================= PASTE YOUR FIREBASE CONFIG HERE ================= */
+const firebaseConfig = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
 };
-/* list key -> screen title, single name, field used in the requests */
-const MASTER = {
-  consultants:["Consultants","consultant","consultant"],
-  developers:["Developers","developer","developer"],
-  clients:["Clients / Projects","client or project","client"],
-  departments:["Departments","department","dept"],
-  types:["Request Types","request type","type"]
-};
-const KEY = "ncs-customization-tracker-v1";
+/* =================================================================== */
+const LIVE = !!firebaseConfig.apiKey;
+const IDLE_MINUTES = 30;
+const KEY = "ncs-customization-tracker-v1", USERS_KEY = "ncs-customization-users-preview";
 
-/* ---------- Request fields: key, label, kind ---------- */
+const ROLES = ["Global Admin","Co-Admin","Consultant","Developer"];
+const LINK = {Consultant:"consultants",Developer:"developers"};
+/* list key -> column title, field used in the requests */
+const MASTER = {consultants:["Consultants","consultant"],developers:["Developers","developer"],clients:["Clients / Projects","client"],departments:["Departments","dept"],types:["Request Types","type"]};
+const LIST_KEYS = Object.keys(MASTER);
 const FIELDS = [
   ["type","Request type","types"],["orig","Original request No.","number"],["client","Client *","clients"],
   ["point","Customization request *","area"],
@@ -132,8 +168,12 @@ const FIELDS = [
   ["notes","Notes","area"]
 ];
 const DATA_KEYS = FIELDS.map(f => f[0]).filter(k => k !== "est");
+/* What each role may change. The same limits are in the Firestore rules. */
+const NEW_FIELDS = ["type","orig","client","point","dept","developer","tdd","reqDate","notes"];
+const CON_FIELDS = [...NEW_FIELDS,"delDate","closeDate"];
+const DEV_FIELDS = ["startDate","days","doneDate","notes"];
 const STAGES = {"New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Doable":"s-no"};
-const TABS = {requests:"Requests",dev:"List of Customisation",con:"Consultant List",master:"MASTER DATA"};
+const TABS = {requests:"Requests",dev:"List of Customisation",con:"Consultant List"};
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -142,57 +182,204 @@ const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") 
 const today = () => iso(new Date());
 const yn = v => v ? "Yes" : "No";
 const same = (a,b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const freshDb = () => ({lists:JSON.parse(JSON.stringify(DEFAULT_LISTS)),requests:[],skipWeekend:false});
-
-function clean(raw){
+const emptyLists = () => ({consultants:[],developers:[],clients:[],departments:[],types:[],skipWeekend:false});
+function readLists(raw){
+  const out = emptyLists();
+  LIST_KEYS.forEach(k => { if(raw && Array.isArray(raw[k])) out[k] = raw[k].map(String); });
+  out.skipWeekend = !!(raw && raw.skipWeekend);
+  return out;
+}
+function readRequest(no, raw){
+  const o = {no};
+  DATA_KEYS.forEach(k => o[k] = raw[k] == null ? "" : String(raw[k]));
+  return o;
+}
+function readBackup(raw){
   if(!raw || !Array.isArray(raw.requests) || !raw.lists) throw new Error("This is not a tracker backup file.");
-  const out = freshDb(), seen = new Set();
-  for(const k in out.lists) if(Array.isArray(raw.lists[k])) out.lists[k] = raw.lists[k].map(String);
-  out.skipWeekend = !!raw.skipWeekend;
-  out.requests = raw.requests.map(r => {
+  const seen = new Set(), lists = readLists(raw.lists);
+  if(raw.skipWeekend) lists.skipWeekend = true;
+  const requests = raw.requests.map(r => {
     const no = Number(r && r.no);
     if(!Number.isInteger(no) || no < 1 || seen.has(no)) throw new Error("The backup has a missing or repeated request number.");
     seen.add(no);
-    const o = {no};
-    DATA_KEYS.forEach(k => o[k] = r[k] == null ? "" : String(r[k]));
-    return o;
+    return readRequest(no, r);
   });
-  return out;
+  return {lists, requests};
 }
-function load(){
-  try{ const s = localStorage.getItem(KEY); return s ? clean(JSON.parse(s)) : freshDb(); }
-  catch(e){ console.error(e); return freshDb(); }
-}
-let db = load(), tab = "requests", list = "consultants", listSearch = "", editing = null, undoData = null, toastTimer;
-const filters = {requests:{},dev:{},con:{}};
 
+/* ---------- State ---------- */
+let db = {lists:emptyLists(),requests:[]}, users = [], me = null;
+let tab = "requests", editing = null, undoFn = null, toastTimer, pending = false, loginNote = "";
+let filters = {requests:{},dev:{},con:{},users:{status:"Active"}};
+const isAdmin = () => !!me && me.role === "Global Admin";
+const isManager = () => !!me && ["Global Admin","Co-Admin"].includes(me.role);
+const find = no => db.requests.find(r => r.no === Number(no));
+const nextNo = () => Math.max(0, ...db.requests.map(r => r.no)) + 1;
+function canEdit(r, field){
+  if(isManager()) return true;
+  if(!r) return me.role === "Consultant" && NEW_FIELDS.includes(field);
+  if(me.role === "Consultant") return r.consultant === me.name && CON_FIELDS.includes(field);
+  if(me.role === "Developer") return r.developer === me.name && !r.delDate && DEV_FIELDS.includes(field);
+  return false;
+}
+
+/* ---------- Storage: preview (this browser) ---------- */
+const keep = () => localStorage.setItem(KEY, JSON.stringify(db));
+const keepUsers = () => localStorage.setItem(USERS_KEY, JSON.stringify(users));
+const local = {
+  async add(o){ db.requests.push({...readRequest(nextNo(), o),updatedBy:me.name,updatedAt:new Date()}); keep(); },
+  async update(no,patch){ Object.assign(find(no), patch, {updatedBy:me.name,updatedAt:new Date()}); keep(); },
+  async remove(no){ db.requests = db.requests.filter(r => r.no !== no); keep(); },
+  async lists(fn){ fn(db.lists); keep(); },
+  async renameInRequests(field,old,name){ db.requests.forEach(r => { if(r[field] === old) r[field] = name; }); keep(); },
+  async importRequests(rs){ db.requests.push(...rs); db.requests.sort((a,b) => a.no - b.no); keep(); },
+  async addUser(u){ users.push({uid:"preview-" + Date.now(),...u}); keepUsers(); },
+  async updateUser(uid,patch){ Object.assign(users.find(u => u.uid === uid), patch); keepUsers(); },
+  async reset(){ throw new Error("Password emails work after Firebase is connected."); }
+};
+
+/* ---------- Storage: Firebase (shared and protected) ---------- */
+let fb = null, meStop = null, dataStops = [], listQueue = Promise.resolve();
+const ref = (...p) => fb.f.doc(fb.fs, ...p);
+const stamp = () => ({updatedBy:me.name,updatedAt:fb.f.serverTimestamp()});
+async function batches(items, fn){
+  for(let i = 0; i < items.length; i += 200){
+    const b = fb.f.writeBatch(fb.fs);
+    items.slice(i, i + 200).forEach(x => fn(b, x));
+    await b.commit();
+  }
+}
+const requestData = r => { const o = readRequest(0, r); delete o.no; return {...o,...stamp()}; };
+const cloud = {
+  add(o){
+    return fb.f.runTransaction(fb.fs, async tx => {
+      let no = nextNo();
+      while((await tx.get(ref("requests", String(no)))).exists()) no++;
+      tx.set(ref("requests", String(no)), requestData(o));
+    });
+  },
+  update(no,patch){ return fb.f.updateDoc(ref("requests", String(no)), {...patch,...stamp()}); },
+  remove(no){ return fb.f.deleteDoc(ref("requests", String(no))); },
+  lists(fn){
+    const job = () => fb.f.runTransaction(fb.fs, async tx => {
+      const lists = readLists((await tx.get(ref("config","lists"))).data());
+      fn(lists);
+      tx.set(ref("config","lists"), lists);
+    });
+    const p = listQueue.then(job);
+    listQueue = p.catch(() => {});
+    return p;
+  },
+  renameInRequests(field,old,name){
+    return batches(db.requests.filter(r => r[field] === old), (b,r) => b.update(ref("requests", String(r.no)), {[field]:name,...stamp()}));
+  },
+  importRequests(rs){ return batches(rs, (b,r) => b.set(ref("requests", String(r.no)), requestData(r))); },
+  async addUser(u){
+    /* A second connection creates the account, so the admin stays signed in */
+    const app = fb.a.initializeApp(firebaseConfig, "creator-" + Date.now());
+    try{
+      const auth = fb.u.getAuth(app);
+      await fb.u.setPersistence(auth, fb.u.inMemoryPersistence);
+      const temp = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2,"0")).join("") + "aA1!";
+      const cred = await fb.u.createUserWithEmailAndPassword(auth, u.email, temp);
+      try{ await fb.f.setDoc(ref("users", cred.user.uid), u); }
+      catch(e){ await fb.u.deleteUser(cred.user).catch(() => {}); throw e; }
+      await fb.u.signOut(auth);
+    }finally{ await fb.a.deleteApp(app).catch(() => {}); }
+    await fb.u.sendPasswordResetEmail(fb.auth, u.email);
+  },
+  updateUser(uid,patch){ return fb.f.updateDoc(ref("users", uid), patch); },
+  reset(email){ return fb.u.sendPasswordResetEmail(fb.auth, email); }
+};
+const store = LIVE ? cloud : local;
+
+function stopData(){ dataStops.forEach(s => s()); dataStops = []; }
+function stopAll(){ stopData(); if(meStop) meStop(); meStop = null; }
+function watchData(){
+  stopData();
+  users = [];
+  const fail = e => { console.error(e); if(me) toast(errorText(e)); };
+  dataStops.push(fb.f.onSnapshot(ref("config","lists"), s => { db.lists = readLists(s.data()); refresh(true); }, fail));
+  dataStops.push(fb.f.onSnapshot(fb.f.collection(fb.fs,"requests"), s => {
+    db.requests = s.docs.map(d => {
+      const x = d.data({serverTimestamps:"estimate"});
+      return {...readRequest(Number(d.id), x),updatedBy:x.updatedBy,updatedAt:x.updatedAt && x.updatedAt.toDate()};
+    }).sort((a,b) => a.no - b.no);
+    refresh();
+  }, fail));
+  if(isManager()) dataStops.push(fb.f.onSnapshot(fb.f.collection(fb.fs,"users"), s => {
+    users = s.docs.map(d => ({uid:d.id,...d.data()}));
+    refresh();
+  }, fail));
+}
+function watchMe(uid){
+  meStop = fb.f.onSnapshot(ref("users", uid), s => {
+    if(!s.exists() && s.metadata.fromCache) return;
+    const d = s.data();
+    if(!d || d.active !== true) return leave("This account has no access. Contact the administrator.");
+    const before = me;
+    me = {uid,...d};
+    if(!before) startFilters();
+    if(!before || before.role !== me.role){ draw(); watchData(); }
+    else $("#whoName").textContent = me.name;
+  }, e => { console.error(e); leave("Could not open this account. Contact the administrator."); });
+}
+function leave(note){
+  loginNote = note || "";
+  stopAll();
+  me = null;
+  if(LIVE) fb.u.signOut(fb.auth); 
+  showLogin();
+}
+async function connect(){
+  const base = "https://www.gstatic.com/firebasejs/10.12.2/";
+  const [a,u,f] = await Promise.all(["app","auth","firestore"].map(n => import(base + "firebase-" + n + ".js")));
+  const app = a.initializeApp(firebaseConfig);
+  fb = {a,u,f,auth:u.getAuth(app),fs:f.getFirestore(app)};
+  await u.setPersistence(fb.auth, u.browserSessionPersistence);
+  u.onAuthStateChanged(fb.auth, user => {
+    stopAll();
+    me = null;
+    if(user){ loginNote = ""; watchMe(user.uid); } else showLogin();
+  });
+}
+function errorText(e){
+  const map = {
+    "permission-denied":"You do not have permission to do this.",
+    "auth/invalid-credential":"The email or password is not correct.",
+    "auth/wrong-password":"The email or password is not correct.",
+    "auth/user-not-found":"The email or password is not correct.",
+    "auth/invalid-email":"The email address is not valid.",
+    "auth/too-many-requests":"Too many attempts. Wait a few minutes and try again.",
+    "auth/email-already-in-use":"This email already has an account.",
+    "auth/network-request-failed":"No connection. Check the internet and try again.",
+    "unavailable":"No connection. Check the internet and try again."
+  };
+  return map[e.code] || e.message || "Something went wrong. Try again.";
+}
+
+/* ---------- Messages ---------- */
 function toast(msg, undo){
   clearTimeout(toastTimer);
-  undoData = undo || null;
+  undoFn = undo || null;
   $("#toast").innerHTML = `<span>${esc(msg)}</span>${undo ? '<button data-act="undo">Undo</button>' : ""}`;
   $("#toast").classList.add("on");
   toastTimer = setTimeout(() => $("#toast").classList.remove("on"), 7000);
 }
-function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(db)); return true; }
-  catch(e){ toast("Could not save in this browser. Use Save backup now."); return false; }
+async function run(msg, job, undo){
+  try{ await job(); toast(typeof msg === "function" ? msg() : msg, undo); return true; }
+  catch(e){ console.error(e); toast(errorText(e)); return false; }
+  finally{ refresh(); }
 }
-/* Runs a change, saves it and offers Undo */
-function change(msg, fn){
-  const before = JSON.stringify(db);
-  fn();
-  if(save()) toast(msg, before);
-}
+
+/* ---------- Request rules ---------- */
 function est(r){
   const n = Math.min(Math.ceil(Number(r.days)), 3650);
   if(!r.startDate || !(n > 0)) return "";
   const d = new Date(r.startDate + "T12:00:00");
   if(isNaN(d)) return "";
-  if(!db.skipWeekend) d.setDate(d.getDate() + n);
-  else for(let left = n; left > 0;){
-    d.setDate(d.getDate() + 1);
-    if(d.getDay() !== 5 && d.getDay() !== 6) left--;
-  }
+  if(!db.lists.skipWeekend) d.setDate(d.getDate() + n);
+  else for(let left = n; left > 0;){ d.setDate(d.getDate() + 1); if(d.getDay() !== 5 && d.getDay() !== 6) left--; }
   return iso(d);
 }
 function stage(r){
@@ -204,35 +391,80 @@ function stage(r){
   if(r.doable === "Doable") return "Waiting to start";
   return "New";
 }
+function check(o){
+  if(!o.client) return db.lists.clients.length ? "Choose the client." : "The client list is empty. Add clients in MASTER DATA first.";
+  if(!o.point) return "Write the customization request.";
+  if(o.orig && (!find(o.orig) || Number(o.orig) === editing)) return "The original request No. was not found.";
+  if(o.days && !(Number(o.days) >= 0)) return "Estimated days must be zero or more.";
+  if(o.doneDate && o.doable === "Not Doable") return "A Not Doable request cannot have a done date.";
+  if(o.startDate && o.doneDate && o.doneDate < o.startDate) return "The developer done date is before the start date.";
+  if(o.delDate && !o.doneDate) return "Enter the developer done date before the delivered date.";
+  if(o.delDate && o.delDate < o.doneDate) return "The delivered date is before the developer done date.";
+  if(o.closeDate && !o.delDate) return "Enter the delivered date before the closed date.";
+  if(o.closeDate && o.closeDate < o.delDate) return "The closed date is before the delivered date.";
+  return "";
+}
 const isLate = r => !r.doneDate && r.doable !== "Not Doable" && est(r) !== "" && est(r) < today();
-const badge = r => `<span class="stage ${STAGES[stage(r)]}">${stage(r)}</span>`;
+const badge = r => `<span class="tag ${STAGES[stage(r)]}">${stage(r)}</span>`;
 const estCell = r => `<span class="${isLate(r) ? "late" : ""}">${esc(est(r))}${isLate(r) ? " (late)" : ""}</span>`;
-const noBtn = r => `<button class="link" data-act="edit" data-no="${r.no}" aria-label="Edit request ${r.no}">${r.no}</button>`;
-const find = no => db.requests.find(r => r.no === Number(no));
+const noBtn = r => `<button class="link" data-act="edit" data-no="${r.no}" aria-label="Open request ${r.no}">${r.no}</button>`;
 function options(items, val, empty){
   const all = val && !items.includes(val) ? [...items, val] : items;
-  return `<option value="">${esc(empty)}</option>` + all.map(x => `<option value="${esc(x)}"${x === val ? " selected" : ""}>${esc(x)}</option>`).join("");
+  return (empty === null ? "" : `<option value="">${esc(empty)}</option>`) + all.map(x => `<option value="${esc(x)}"${x === val ? " selected" : ""}>${esc(x)}</option>`).join("");
 }
 const table = (heads, rows) => `<table><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 const row = cells => `<tr>${cells.map(c => Array.isArray(c) ? `<td class="wide" dir="auto">${esc(c[0])}</td>` : `<td>${c}</td>`).join("")}</tr>`;
 
 /* ---------- Screens ---------- */
-function filterBar(keys){
-  const f = filters[tab];
-  const defs = {developer:["Developer",db.lists.developers],consultant:["Consultant",db.lists.consultants],client:["Client",db.lists.clients],dept:["Department",db.lists.departments],stage:["Stage",Object.keys(STAGES)]};
-  return keys.map(k => `<label>${defs[k][0]}<select data-filter="${k}">${options(defs[k][1], f[k] || "", "All")}</select></label>`).join("");
+function showLogin(){
+  if($("#dlg").open) $("#dlg").close();
+  $("#shell").hidden = true;
+  $("#login").hidden = false;
+  $("#loginFields").hidden = !LIVE;
+  $("#previewBtn").hidden = LIVE;
+  $("#loginHint").textContent = LIVE ? "Sign in to continue" : "Firebase is not connected yet";
+  $("#loginMsg").textContent = loginNote;
+  $("#loginForm").reset();
+}
+function startFilters(){
+  tab = "requests";
+  filters = {requests:{},dev:{},con:{},users:{status:"Active"}};
+  if(me.role === "Developer") filters.dev.developer = me.name;
+  if(me.role === "Consultant") filters.con.consultant = me.name;
 }
 function draw(){
-  $("#nav").innerHTML = Object.entries(TABS).map(([k,v]) => `<button data-tab="${k}"${k === tab ? ' aria-current="page"' : ""}>${v}</button>`).join("");
+  if((tab === "users" && !isAdmin()) || (tab === "master" && !isManager())) tab = "requests";
+  $("#login").hidden = true;
+  $("#shell").hidden = false;
+  $("#previewBar").hidden = LIVE;
+  $("#whoName").textContent = me.name;
+  $("#whoRole").textContent = me.role;
+  const cur = on => on ? ' aria-current="page"' : "";
+  $("#nav").innerHTML = Object.entries(TABS).map(([k,v]) => `<button data-tab="${k}"${cur(k === tab)}>${v}</button>`).join("") +
+    (isManager() ? `<details><summary${cur(["users","master"].includes(tab))}>Admin</summary><div class="menu">
+      ${isAdmin() ? '<button data-tab="users">Users</button>' : ""}<button data-tab="master">MASTER DATA</button>
+      <button data-act="backup">Save backup</button><button data-act="restore">Load backup</button></div></details>` : "");
   if(tab === "master") return drawMaster();
+  if(tab === "users") return drawUsers();
   const heads = {requests:"Requests",dev:"List of Customisation - Developer screen",con:"Consultant List - Deliver to the customer, then close"};
-  const keys = {requests:["developer","consultant","client","dept","stage"],dev:["developer","client","dept"],con:["consultant","client","dept"]};
+  const keys = {requests:["developer","consultant","client","dept","stage"],dev:["developer","client","dept"],con:["consultant","client","dept"]}[tab];
+  const L = db.lists, f = filters[tab];
+  const defs = {developer:["Developer",L.developers],consultant:["Consultant",L.consultants],client:["Client",L.clients],dept:["Department",L.departments],stage:["Stage",Object.keys(STAGES)]};
   $("#main").innerHTML = `<h2>${heads[tab]}</h2><div class="bar">
-    ${tab === "requests" ? `<label>Search<input type="search" data-filter="q" value="${esc(filters.requests.q || "")}" placeholder="Request, notes, No."></label>` : ""}
-    ${filterBar(keys[tab])}
-    ${tab === "requests" ? '<button class="btn main" data-act="new">New request</button>' : ""}
+    ${tab === "requests" ? `<label>Search<input type="search" data-filter="q" value="${esc(f.q)}" placeholder="Request, notes, No."></label>` : ""}
+    ${keys.map(k => `<label>${defs[k][0]}<select data-filter="${k}">${options(defs[k][1], f[k] || "", "All")}</select></label>`).join("")}
+    ${tab === "requests" && canEdit(null,"point") ? '<button class="btn main" data-act="new">New request</button>' : ""}
     <div class="count"><b id="count"></b>Open requests</div></div><div class="wrap" id="table"></div>`;
   drawRows();
+}
+/* Shows new data without disturbing someone who is typing */
+function refresh(full){
+  if(!me || $("#shell").hidden) return;
+  if(tab === "master") return $("#sheet") ? LIST_KEYS.forEach(fillColumn) : drawMaster();
+  if(tab === "users") return drawUserRows();
+  const a = document.activeElement;
+  if(a && a.matches("#table input")){ pending = true; return; }
+  if(full && !(a && a.matches("#main input, #main select"))) draw(); else drawRows();
 }
 function drawRows(){
   const f = filters[tab], q = (f.q || "").trim().toLowerCase();
@@ -244,115 +476,179 @@ function drawRows(){
   if(tab === "con") rs = rs.filter(r => ["Ready to deliver","Delivered"].includes(stage(r)));
   $("#count").textContent = rs.filter(r => !["Closed","Not Doable"].includes(stage(r))).length;
   if(!rs.length){
-    const text = {
-      requests: db.requests.length ? "No requests match these filters."
-        : !db.lists.clients.length ? "Start with MASTER DATA: add your clients and other lists, then come back to add requests."
-        : "No requests yet. Choose New request to add the first one.",
-      dev:"No open requests for the developer.",
-      con:"Nothing is waiting for delivery or closing."
-    };
+    const text = {requests:db.requests.length ? "No requests match these filters." : !db.lists.clients.length ? "The lists are empty. An admin fills them in Admin, MASTER DATA." : "No requests yet.",
+      dev:"No open requests for the developer.",con:"Nothing is waiting for delivery or closing."};
     $("#table").innerHTML = `<div class="empty">${text[tab]}</div>`;
     return;
   }
+  const act = (r, field, name, label) => canEdit(r, field) ? `<button class="btn main" data-act="${name}" data-no="${r.no}">${label}</button>` : "";
+  const inline = (r, field, type) => canEdit(r, field) ? `<input type="${type}" min="0" data-inline="${field}" data-no="${r.no}" value="${esc(r[field])}" aria-label="${field === "days" ? "Estimated days" : "Start date"}, request ${r.no}">` : esc(r[field]);
+  const common = r => [noBtn(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd)];
+  const commonHeads = ["No.","Request type","Original request No.","Client","Point","Consultant","Requested for department","Developer","TDD"];
   if(tab === "requests") $("#table").innerHTML = table(
     ["No.","Stage (automatic)","Request type","Original request No.","Client","Customization request","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
-    rs.map(r => row([noBtn(r),badge(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd),esc(r.reqDate),[r.discovery],esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]])));
-  if(tab === "dev") $("#table").innerHTML = table(
-    ["No.","Request type","Original request No.","Client","Point","Consultant","Requested for department","Developer","TDD","Start date","Estimated days","Estimated date","Update","Notes"],
-    rs.map(r => row([noBtn(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd),
-      `<input type="date" data-inline="startDate" data-no="${r.no}" value="${esc(r.startDate)}" aria-label="Start date, request ${r.no}">`,
-      `<input type="number" min="0" data-inline="days" data-no="${r.no}" value="${esc(r.days)}" aria-label="Estimated days, request ${r.no}">`,
-      `<span id="est-${r.no}">${estCell(r)}</span>`,
-      `<button class="btn main" data-act="done" data-no="${r.no}">Mark as done</button>`,[r.notes]])));
-  if(tab === "con") $("#table").innerHTML = table(
-    ["No.","Request type","Original request No.","Client","Point","Consultant","Requested for department","Developer","TDD","Developer done date","Next step","Delivered date","Update","Notes"],
-    rs.map(r => row([noBtn(r),esc(r.type),esc(r.orig),esc(r.client),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd),esc(r.doneDate),
-      r.delDate ? "Close the request" : "Deliver to the customer",esc(r.delDate),
-      r.delDate ? `<button class="btn main" data-act="close" data-no="${r.no}">Close</button>` : `<button class="btn main" data-act="deliver" data-no="${r.no}">Mark as delivered</button>`,[r.notes]])));
+    rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1),esc(r.reqDate),[r.discovery],esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
+  if(tab === "dev") $("#table").innerHTML = table([...commonHeads,"Start date","Estimated days","Estimated date","Update","Notes"],
+    rs.map(r => row([...common(r),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,act(r,"doneDate","done","Mark as done"),[r.notes]])));
+  if(tab === "con") $("#table").innerHTML = table([...commonHeads,"Developer done date","Next step","Delivered date","Update","Notes"],
+    rs.map(r => row([...common(r),esc(r.doneDate),r.delDate ? "Close the request" : "Deliver to the customer",esc(r.delDate),
+      r.delDate ? act(r,"closeDate","close","Close") : act(r,"delDate","deliver","Mark as delivered"),[r.notes]])));
 }
 
-/* ---------- MASTER DATA ---------- */
-const used = (key, name) => db.requests.filter(r => r[MASTER[key][2]] === name).length;
+/* ---------- MASTER DATA sheet ---------- */
+const used = (k, name) => db.requests.filter(r => r[MASTER[k][1]] === name).length;
+const linked = (k, name) => users.some(u => LINK[u.role] === k && u.name === name);
 function drawMaster(){
-  const [title, single] = MASTER[list];
-  $("#main").innerHTML = `<h2>MASTER DATA</h2><div class="master">
-    <div class="side"><h3>LISTS OF MASTER DATA</h3>${Object.entries(MASTER).map(([k,m]) => `<button data-list="${k}"${k === list ? ' aria-current="page"' : ""}><span>${m[0]}</span><span>${db.lists[k].length}</span></button>`).join("")}</div>
-    <section><h2>${title}</h2>
-      <form class="addform" id="addForm"><input name="name" dir="auto" maxlength="120" autocomplete="off" placeholder="New ${single}" aria-label="New ${single}"><button class="btn main">Add</button></form>
-      <div class="bar"><label>Search<input type="search" id="listSearch" value="${esc(listSearch)}"></label></div>
-      <div class="wrap" id="masterTable"></div>
-      <label class="opt"><input type="checkbox" id="weekend"${db.skipWeekend ? " checked" : ""}> Skip Friday and Saturday when calculating the estimated date</label>
-    </section></div>`;
-  drawMasterRows();
+  $("#main").innerHTML = `<h2>MASTER DATA - LISTS OF MASTER DATA</h2>
+    <p>Type in any cell, or copy columns from Excel and paste them here. Enter moves down and Tab moves right. Clear a cell to delete the name.</p>
+    <div class="wrap"><table class="sheet"><thead><tr><th scope="col">No.</th>${LIST_KEYS.map(k => `<th scope="col">${MASTER[k][0]} (<span id="n-${k}"></span>)</th>`).join("")}</tr></thead><tbody id="sheet"></tbody></table></div>
+    <label class="opt"><input type="checkbox" id="weekend"> Skip Friday and Saturday when calculating the estimated date</label>`;
+  LIST_KEYS.forEach(fillColumn);
 }
-function drawMasterRows(){
-  const q = listSearch.trim().toLowerCase();
-  const items = db.lists[list].map((name,i) => ({name,i})).filter(x => x.name.toLowerCase().includes(q));
-  $("#masterTable").innerHTML = items.length ? table(["No.","Name","Used in requests","Actions"], items.map(x => row([x.i + 1,[x.name],used(list,x.name),
-    `<button class="link" data-act="rename" data-i="${x.i}">Rename</button> <button class="link danger" data-act="remove" data-i="${x.i}">Delete</button>`])))
-    : `<div class="empty">${db.lists[list].length ? "No names match your search." : "This list is empty. Type a name above and choose Add."}</div>`;
-}
-function renameItem(i){
-  const old = db.lists[list][i], input = prompt("New name", old);
-  if(input === null) return;
-  const name = input.trim();
-  if(!name || name === old) return;
-  if(db.lists[list].some((x,j) => j !== i && same(x,name))) return toast("This name is already in the list.");
-  const field = MASTER[list][2];
-  change("Name changed.", () => {
-    db.lists[list][i] = name;
-    db.requests.forEach(r => { if(r[field] === old) r[field] = name; });
-    Object.values(filters).forEach(f => { if(f[field] === old) f[field] = name; });
+function fillColumn(k){
+  const body = $("#sheet"), names = db.lists[k];
+  if(!body) return;
+  let html = "";
+  for(let i = body.rows.length; i < Math.max(25, names.length + 10); i++)
+    html += `<tr><td>${i + 1}</td>${LIST_KEYS.map(c => `<td><input dir="auto" maxlength="120" autocomplete="off" data-k="${c}" data-i="${i}" data-old="" aria-label="${MASTER[c][0]}, row ${i + 1}"></td>`).join("")}</tr>`;
+  body.insertAdjacentHTML("beforeend", html);
+  body.querySelectorAll(`input[data-k="${k}"]`).forEach(x => {
+    if(x === document.activeElement) return;
+    x.value = x.dataset.old = names[x.dataset.i] || "";
   });
-  drawMaster();
+  $("#n-" + k).textContent = names.length;
+  $("#weekend").checked = db.lists.skipWeekend;
 }
-function removeItem(i){
-  const name = db.lists[list][i], n = used(list, name);
-  if(n) return toast(`Cannot delete "${name}". It is used in ${n} request(s).`);
-  change(`"${name}" deleted.`, () => {
-    db.lists[list].splice(i, 1);
-    Object.values(filters).forEach(f => { if(f[MASTER[list][2]] === name) delete f[MASTER[list][2]]; });
+function renameEverywhere(k, old, name){
+  return store.lists(l => { const p = l[k].indexOf(old); if(p >= 0) l[k][p] = name; }).then(() => store.renameInRequests(MASTER[k][1], old, name));
+}
+function saveCell(t){
+  const k = t.dataset.k, old = t.dataset.old, name = t.value.trim(), names = db.lists[k];
+  if(name === old) return;
+  if(name && names.some(x => x !== old && same(x,name))) toast(`"${name}" is already in the list.`);
+  else if(old && linked(k,old)) toast(`"${old}" is a user. Change the name from the Users screen.`);
+  else if(!name && used(k,old)) toast(`Cannot delete "${old}". It is used in ${used(k,old)} request(s).`);
+  else if(!old) run(`"${name}" added.`, () => store.lists(l => { if(!l[k].some(x => same(x,name))) l[k].push(name); }));
+  else if(name) run("Name changed.", () => renameEverywhere(k, old, name));
+  else run(`"${old}" deleted.`, () => store.lists(l => { l[k] = l[k].filter(x => x !== old); }));
+}
+function pasteCells(k, text){
+  const rows = text.split("\n").map(l => l.split("\t").map(v => v.trim()));
+  const width = Math.max(...rows.map(r => r.length));
+  /* Empty columns between the lists are ignored, as in the Excel sheet */
+  const cols = [...Array(width).keys()].filter(c => rows.some(r => r[c]));
+  const targets = LIST_KEYS.slice(LIST_KEYS.indexOf(k));
+  const titles = ["Consultant","Developer","Client / Project","Department","Request type",...LIST_KEYS.map(x => MASTER[x][0])];
+  let added = 0, skipped = 0;
+  run(() => `${added} names added.` + (skipped ? ` ${skipped} repeated names skipped.` : ""), () => store.lists(l => {
+    added = skipped = 0;
+    cols.slice(0, targets.length).forEach((c,n) => rows.forEach((r,line) => {
+      const name = (r[c] || "").slice(0,120), names = l[targets[n]];
+      if(!name || (line === 0 && titles.some(x => same(x,name)))) return;
+      if(names.some(x => same(x,name))) skipped++; else{ names.push(name); added++; }
+    }));
+  }));
+}
+
+/* ---------- Users ---------- */
+function drawUsers(){
+  const f = filters.users;
+  $("#main").innerHTML = `<div class="head"><div><h2>User Management</h2></div><button class="btn main" data-act="newuser">New user</button></div>
+    <div class="bar"><label>Status<select data-filter="status">${options(["Active","Inactive"], f.status || "", "All")}</select></label>
+    <label>Role<select data-filter="role">${options(ROLES, f.role || "", "All")}</select></label>
+    <label>Department<select data-filter="dept">${options(db.lists.departments, f.dept || "", "All")}</select></label>
+    <div class="count"><b id="count"></b>Users shown</div></div><div class="wrap" id="table"></div>`;
+  drawUserRows();
+}
+function drawUserRows(){
+  const f = filters.users;
+  const us = users.filter(u => (!f.status || (f.status === "Active") === (u.active === true)) && (!f.role || u.role === f.role) && (!f.dept || (u.departments || []).includes(f.dept)))
+    .sort((a,b) => a.name.localeCompare(b.name));
+  $("#count").textContent = us.length;
+  $("#table").innerHTML = us.length ? table(["User","Role","Departments","Status","Action"], us.map(u => {
+    const id = `data-uid="${esc(u.uid)}"`;
+    return row([`<b>${esc(u.name)}</b><small>${esc(u.email)}</small>`,esc(u.role),(u.departments || []).map(d => `<span class="tag">${esc(d)}</span>`).join("") || "-",
+      `<span class="tag ${u.active ? "s-delivered" : "s-no"}">${u.active ? "Active" : "Inactive"}</span>`,
+      `<button class="btn" data-act="edituser" ${id}>Edit</button> <button class="btn" data-act="reset" ${id}>Send password email</button> ` +
+      (u.uid === me.uid ? "" : `<button class="btn ${u.active ? "danger" : ""}" data-act="toggle" ${id}>${u.active ? "Deactivate" : "Activate"}</button>`)]);
+  })) : '<div class="empty">No users match these filters.</div>';
+}
+function openUser(uid){
+  const u = users.find(x => x.uid === uid) || {name:"",email:"",role:"Consultant",departments:[]};
+  editing = uid || null;
+  const names = [...new Set([...db.lists.consultants, ...db.lists.developers])];
+  const depts = [...new Set([...db.lists.departments, ...(u.departments || [])])];
+  $("#form").dataset.kind = "user";
+  $("#form").innerHTML = `<h2 id="dlgTitle">${uid ? "Edit user" : "New user"}</h2><div class="grid">
+    <label>Name *<input name="name" list="nameList" dir="auto" maxlength="120" value="${esc(u.name)}"></label>
+    <datalist id="nameList">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <label>Email *<input name="email" type="email" value="${esc(u.email)}"${uid ? " disabled" : ""}></label>
+    <label>Role *<select name="role"${uid && uid === me.uid ? " disabled" : ""}>${options(ROLES, u.role, null)}</select></label>
+    <fieldset class="full"><legend>Departments</legend>${depts.map(d => `<label><input type="checkbox" name="departments" value="${esc(d)}"${(u.departments || []).includes(d) ? " checked" : ""}> ${esc(d)}</label>`).join("") || "Add departments in MASTER DATA first."}</fieldset></div>
+    <p class="note">The name links a consultant or developer to their requests. ${uid ? "" : "The new user receives an email to choose a password."}</p>
+    <p class="err" id="err" role="alert"></p><div class="foot"><button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">Save user</button></div>`;
+  $("#dlg").showModal();
+}
+async function saveUser(){
+  const fd = new FormData($("#form")), old = users.find(u => u.uid === editing);
+  const name = String(fd.get("name")).trim(), role = old && old.uid === me.uid ? old.role : fd.get("role");
+  const email = old ? old.email : String(fd.get("email")).trim().toLowerCase(), departments = fd.getAll("departments").map(String);
+  const err = !name ? "Write the name." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Write a valid email." :
+    users.some(u => u !== old && same(u.name,name)) ? "Another user has this name." :
+    users.some(u => u !== old && same(u.email,email)) ? "Another user has this email." : "";
+  $("#err").textContent = err;
+  if(err) return false;
+  return run(old ? "User saved." : LIVE ? "User added. A password email was sent." : "User added to the preview.", async () => {
+    if(old){
+      if(old.name !== name) for(const k of Object.values(LINK)) if(db.lists[k].includes(old.name)) await renameEverywhere(k, old.name, name);
+      await store.updateUser(old.uid, {name,role,departments});
+    }
+    else await store.addUser({name,email,role,departments,active:true});
+    const k = LINK[role];
+    if(k) await store.lists(l => { const p = l[k].findIndex(x => same(x,name)); if(p < 0) l[k].push(name); });
   });
-  drawMaster();
 }
 
 /* ---------- Request form ---------- */
 function openForm(no){
-  const r = no ? find(no) : {reqDate:today()};
+  const r = no ? find(no) : {reqDate:today(),consultant:me.role === "Consultant" ? me.name : ""};
   if(!r) return;
   editing = no ? Number(no) : null;
+  const saved = no ? r : null, any = DATA_KEYS.some(k => canEdit(saved,k));
+  $("#form").dataset.kind = "request";
   $("#form").innerHTML = `<h2 id="dlgTitle">${no ? "Request No. " + r.no : "New request"}</h2><div class="grid">` + FIELDS.map(([k,label,kind]) => {
-    const v = r[k] || "";
+    const v = r[k] || "", off = canEdit(saved,k) ? "" : " disabled";
     let c;
-    if(kind === "area") c = `<textarea name="${k}" rows="3" dir="auto">${esc(v)}</textarea>`;
+    if(kind === "area") c = `<textarea name="${k}" rows="3" maxlength="5000" dir="auto"${off}>${esc(v)}</textarea>`;
     else if(kind === "est") c = `<output id="estOut">${esc(est(r))}</output>`;
-    else if(kind === "yn") c = `<select name="${k}">${options(["Yes","No"],v,"Choose")}</select>`;
-    else if(kind === "doable") c = `<select name="${k}">${options(["Doable","Not Doable"],v,"Not decided")}</select>`;
-    else if(db.lists[kind]) c = `<select name="${k}">${options(db.lists[kind],v,db.lists[kind].length ? "Choose" : "Empty - add in MASTER DATA")}</select>`;
-    else c = `<input name="${k}" type="${kind}" dir="auto"${kind === "number" ? ' min="0"' : ""} value="${esc(v)}">`;
+    else if(kind === "yn") c = `<select name="${k}"${off}>${options(["Yes","No"],v,"Choose")}</select>`;
+    else if(kind === "doable") c = `<select name="${k}"${off}>${options(["Doable","Not Doable"],v,"Not decided")}</select>`;
+    else if(MASTER[kind]) c = `<select name="${k}"${off}>${options(db.lists[kind],v,db.lists[kind].length ? "Choose" : "Empty - add in MASTER DATA")}</select>`;
+    else c = `<input name="${k}" type="${kind}" dir="auto" maxlength="500"${kind === "number" ? ' min="0"' : ""} value="${esc(v)}"${off}>`;
     return `<label${kind === "area" ? ' class="full"' : ""}>${label}${c}</label>`;
-  }).join("") + `</div><p class="err" id="err" role="alert"></p><div class="foot">
-    ${no ? '<button type="button" class="btn danger" data-act="delete">Delete request</button>' : ""}
-    <button type="button" class="btn" data-act="cancel">Cancel</button><button class="btn main">Save request</button></div>`;
+  }).join("") + `</div>${r.updatedBy ? `<p class="note">Last update: ${esc(r.updatedBy)}${r.updatedAt ? ", " + esc(new Date(r.updatedAt).toLocaleString("en-GB")) : ""}</p>` : ""}
+    <p class="err" id="err" role="alert"></p><div class="foot">
+    ${no && isManager() ? '<button type="button" class="btn danger" data-act="delete">Delete request</button>' : ""}
+    <button type="button" class="btn" data-act="cancel">${any ? "Cancel" : "Close"}</button>${any ? '<button class="btn main">Save request</button>' : ""}</div>`;
   $("#dlg").showModal();
 }
+/* Saved values plus what is typed in the form */
 function formValues(){
   const o = {};
   new FormData($("#form")).forEach((v,k) => o[k] = String(v).trim());
+  if(!editing && me.role === "Consultant") o.consultant = me.name;
   return o;
 }
-function check(o){
-  if(!o.client) return db.lists.clients.length ? "Choose the client." : "Add the client in MASTER DATA first.";
-  if(!o.point) return "Write the customization request.";
-  if(o.orig && (!find(o.orig) || Number(o.orig) === editing)) return "The original request No. was not found.";
-  if(o.days && !(Number(o.days) >= 0)) return "Estimated days must be zero or more.";
-  if(o.doneDate && o.doable === "Not Doable") return "A Not Doable request cannot have a done date.";
-  if(o.startDate && o.doneDate && o.doneDate < o.startDate) return "The developer done date is before the start date.";
-  if(o.delDate && !o.doneDate) return "Enter the developer done date before the delivered date.";
-  if(o.delDate && o.delDate < o.doneDate) return "The delivered date is before the developer done date.";
-  if(o.closeDate && !o.delDate) return "Enter the delivered date before the closed date.";
-  if(o.closeDate && o.closeDate < o.delDate) return "The closed date is before the delivered date.";
-  return "";
+async function saveRequest(){
+  const r = editing ? find(editing) : null, o = formValues();
+  if(editing && !r){ $("#err").textContent = "This request was deleted by another user."; return false; }
+  const err = check({...r,...o});
+  $("#err").textContent = err;
+  if(err) return false;
+  if(!r) return run("Request saved.", () => store.add(o));
+  const patch = {};
+  for(const k in o) if(o[k] !== r[k]) patch[k] = o[k];
+  return Object.keys(patch).length ? run("Request saved.", () => store.update(r.no, patch)) : true;
 }
 
 /* ---------- Export and backup ---------- */
@@ -368,30 +664,63 @@ function exportCsv(){
   const lines = db.requests.map(r => [r.no,r.type,r.orig,r.client,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
   download(`NCS_Customization_Requests_${today()}.csv`, "\uFEFF" + [heads,...lines].map(l => l.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 }
+async function importFile(file){
+  let data;
+  try{ data = readBackup(JSON.parse(await file.text())); }
+  catch(e){ return toast("Could not load the file. " + e.message); }
+  const fresh = data.requests.filter(r => !find(r.no)), skipped = data.requests.length - fresh.length;
+  if(!confirm(`Add ${fresh.length} requests and the lists from this backup? ${skipped} requests with an existing number will be skipped.`)) return;
+  await run(`${fresh.length} requests added.`, async () => {
+    await store.lists(l => {
+      LIST_KEYS.forEach(k => data.lists[k].forEach(n => { if(n && !l[k].some(x => same(x,n))) l[k].push(n); }));
+      if(data.lists.skipWeekend) l.skipWeekend = true;
+    });
+    await store.importRequests(fresh);
+  });
+}
 
 /* ---------- Events ---------- */
-document.addEventListener("click", e => {
+function setDate(r, field, msg){
+  const no = r.no;
+  run(msg, () => store.update(no, {[field]:today()}), () => run("Change undone.", () => store.update(no, {[field]:""})));
+}
+document.addEventListener("click", async e => {
+  const menu = $("#nav details");
+  if(menu && menu.open && !menu.contains(e.target)) menu.open = false;
   const b = e.target.closest("button");
   if(!b) return;
-  if(b.dataset.tab){ tab = b.dataset.tab; return draw(); }
-  if(b.dataset.list){ list = b.dataset.list; listSearch = ""; return drawMaster(); }
-  const r = find(b.dataset.no);
+  if(b.dataset.tab){ tab = b.dataset.tab; pending = false; return draw(); }
+  const r = b.dataset.no ? find(b.dataset.no) : null, u = users.find(x => x.uid === b.dataset.uid);
   switch(b.dataset.act){
+    case "preview":
+      me = {uid:"preview",name:"Preview Admin",role:"Global Admin"};
+      try{ const s = localStorage.getItem(KEY); if(s) db = readBackup(JSON.parse(s)); users = JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); }
+      catch(err){ console.error(err); }
+      startFilters(); draw(); break;
+    case "signout": leave(); break;
+    case "forgot": {
+      const email = $("#loginForm").elements.email.value.trim();
+      if(!email){ $("#loginMsg").textContent = "Write your email first."; break; }
+      try{ await store.reset(email); $("#loginMsg").textContent = "If this email has an account, a password email is on its way."; }
+      catch(err){ $("#loginMsg").textContent = err.code === "auth/user-not-found" ? "If this email has an account, a password email is on its way." : errorText(err); }
+      break;
+    }
     case "new": openForm(); break;
     case "edit": openForm(b.dataset.no); break;
     case "cancel": $("#dlg").close(); break;
     case "delete":
-      if(confirm(`Delete request No. ${editing}?`)){
-        change("Request deleted.", () => db.requests = db.requests.filter(x => x.no !== editing));
-        $("#dlg").close(); draw();
-      }
+      if(confirm(`Delete request No. ${editing}? This cannot be undone.`)){ const no = editing; $("#dlg").close(); run("Request deleted.", () => store.remove(no)); }
       break;
-    case "done": change(`Request ${r.no} is done.`, () => r.doneDate = today()); drawRows(); break;
-    case "deliver": change(`Request ${r.no} is delivered.`, () => r.delDate = today()); drawRows(); break;
-    case "close": change(`Request ${r.no} is closed.`, () => r.closeDate = today()); drawRows(); break;
-    case "rename": renameItem(Number(b.dataset.i)); break;
-    case "remove": removeItem(Number(b.dataset.i)); break;
-    case "undo": if(undoData){ db = JSON.parse(undoData); if(save()) toast("Change undone."); draw(); } break;
+    case "done": setDate(r, "doneDate", `Request ${r.no} is done.`); break;
+    case "deliver": setDate(r, "delDate", `Request ${r.no} is delivered.`); break;
+    case "close": setDate(r, "closeDate", `Request ${r.no} is closed.`); break;
+    case "undo": { const fn = undoFn; undoFn = null; if(fn) fn(); break; }
+    case "newuser": openUser(); break;
+    case "edituser": openUser(u.uid); break;
+    case "reset": run(`Password email sent to ${u.email}.`, () => store.reset(u.email)); break;
+    case "toggle":
+      if(!u.active || confirm(`Deactivate ${u.name}? They lose access immediately.`)) run(u.active ? "User deactivated." : "User activated.", () => store.updateUser(u.uid, {active:!u.active}));
+      break;
     case "csv": exportCsv(); break;
     case "backup": download(`NCS_Tracker_Backup_${today()}.json`, JSON.stringify(db,null,2), "application/json"); break;
     case "restore": $("#file").click(); break;
@@ -399,52 +728,64 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   const t = e.target;
-  if(t.dataset.filter){ filters[tab][t.dataset.filter] = t.value; drawRows(); }
-  else if(t.id === "listSearch"){ listSearch = t.value; drawMasterRows(); }
-  else if(t.form === $("#form") && (t.name === "startDate" || t.name === "days")) $("#estOut").textContent = est(formValues());
+  if(t.dataset.filter){ filters[tab][t.dataset.filter] = t.value; tab === "users" ? drawUserRows() : drawRows(); }
+  else if(["startDate","days"].includes(t.name) && $("#estOut")) $("#estOut").textContent = est({...(editing ? find(editing) : {}),...formValues()});
 });
-document.addEventListener("change", async e => {
+document.addEventListener("change", e => {
   const t = e.target;
-  if(t.dataset.inline){
-    const r = find(t.dataset.no);
+  if(t.dataset.k) saveCell(t);
+  else if(t.dataset.inline){
     if(t.dataset.inline === "days" && Number(t.value) < 0) t.value = "";
-    r[t.dataset.inline] = t.value;
-    save();
-    $("#est-" + r.no).innerHTML = estCell(r);
+    const no = Number(t.dataset.no), patch = {[t.dataset.inline]:t.value};
+    $("#est-" + no).innerHTML = estCell({...find(no),...patch});
+    run("Saved.", () => store.update(no, patch));
   }
-  else if(t.id === "weekend"){ db.skipWeekend = t.checked; save(); }
-  else if(t.id === "file" && t.files[0]){
-    try{
-      const next = clean(JSON.parse(await t.files[0].text()));
-      if(confirm(`Replace the current data with this backup (${next.requests.length} requests)?`)){ change("Backup loaded.", () => db = next); draw(); }
-    }catch(err){ toast("Could not load the file. " + err.message); }
-    t.value = "";
-  }
+  else if(t.id === "weekend"){ const on = t.checked; run("Saved.", () => store.lists(l => { l.skipWeekend = on; })); }
+  else if(t.id === "file" && t.files[0]) importFile(t.files[0]).finally(() => t.value = "");
 });
-document.addEventListener("submit", e => {
+document.addEventListener("focusout", e => {
+  if(e.target.dataset && e.target.dataset.k) setTimeout(() => refresh());
+  else if(pending) setTimeout(() => { if(pending && !(document.activeElement && document.activeElement.matches("#table input"))){ pending = false; refresh(); } });
+});
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if(!t.dataset || !t.dataset.k) return;
+  if(e.key === "Escape"){ t.value = t.dataset.old; return; }
+  const step = e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey) ? -1 : e.key === "Enter" || e.key === "ArrowDown" ? 1 : 0;
+  if(!step || e.isComposing) return;
   e.preventDefault();
-  if(e.target.id === "addForm"){
-    const name = e.target.elements.name.value.trim();
-    if(!name) return;
-    if(db.lists[list].some(x => same(x,name))) return toast("This name is already in the list.");
-    change(`"${name}" added.`, () => db.lists[list].push(name));
-    listSearch = ""; drawMaster();
-    $("#addForm input").focus();
-  }
-  if(e.target.id === "form"){
-    const o = formValues(), err = check(o);
-    $("#err").textContent = err;
-    if(err) return;
-    change("Request saved.", () => {
-      if(editing) Object.assign(find(editing), o);
-      else db.requests.push({no:Math.max(0,...db.requests.map(r => r.no)) + 1, ...o});
-    });
-    $("#dlg").close(); draw();
-  }
+  const next = document.querySelector(`#sheet input[data-k="${t.dataset.k}"][data-i="${Number(t.dataset.i) + step}"]`);
+  if(next){ next.focus(); next.select(); }
 });
-/* Keep two open tabs of the same browser in step */
-window.addEventListener("storage", e => { if(e.key === KEY && !$("#dlg").open){ db = load(); draw(); } });
-draw();
+document.addEventListener("paste", e => {
+  const k = e.target.dataset && e.target.dataset.k;
+  if(!k) return;
+  const text = e.clipboardData.getData("text/plain").replace(/\r/g,"").replace(/\n+$/,"");
+  if(!/[\t\n]/.test(text)) return;
+  e.preventDefault();
+  pasteCells(k, text);
+});
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const button = e.submitter;
+  if(button) button.disabled = true;
+  try{
+    if(e.target.id === "loginForm" && LIVE){
+      $("#loginMsg").textContent = "";
+      const f = e.target.elements;
+      try{ await fb.u.signInWithEmailAndPassword(fb.auth, f.email.value.trim(), f.password.value); }
+      catch(err){ $("#loginMsg").textContent = errorText(err); }
+    }
+    if(e.target.id === "form" && await (e.target.dataset.kind === "user" ? saveUser() : saveRequest())) $("#dlg").close();
+  }finally{ if(button) button.disabled = false; }
+});
+/* Sign out after a period without activity */
+let lastMove = Date.now();
+["pointerdown","keydown","scroll"].forEach(n => document.addEventListener(n, () => lastMove = Date.now(), {passive:true,capture:true}));
+setInterval(() => { if(LIVE && me && Date.now() - lastMove > IDLE_MINUTES * 60000) leave("You were signed out because there was no activity."); }, 30000);
+
+if(LIVE) connect().catch(e => { console.error(e); $("#loginHint").textContent = "Could not connect. Check the internet and the Firebase settings, then reload."; });
+else showLogin();
 </script>
 </body>
 </html>
