@@ -61,17 +61,18 @@ service cloud.firestore {
 
     // ---------- Requests ----------
     function requestFields() {
-      return ['type', 'orig', 'client', 'clientName', 'clientOk', 'point', 'consultant', 'dept', 'developer', 'tdd', 'reqDate', 'discovery',
+      return ['type', 'orig', 'client', 'clientName', 'clientOk', 'point', 'consultant', 'dept', 'developer', 'tdd', 'reqDate', 'discovery', 'scope',
         'doable', 'startDate', 'days', 'doneDate', 'delDate', 'closeDate', 'notes', 'updatedBy', 'updatedAt'];
     }
     function validRequest(d) {
-      return d.keys().hasOnly(requestFields()) && d.keys().hasAll(requestFields().removeAll(['clientName', 'clientOk']))
+      return d.keys().hasOnly(requestFields()) && d.keys().hasAll(requestFields().removeAll(['clientName', 'clientOk', 'scope']))
         && d.client is string && d.client.size() > 0
         && d.point is string && d.point.size() > 0
         && d.doneDate is string && d.delDate is string && d.closeDate is string
         && (d.delDate == '' || d.doneDate != '')
         && (d.closeDate == '' || d.delDate != '')
         && d.get('clientOk', '') in ['', 'Yes', 'No']
+        && d.get('scope', '') in ['', 'Yes', 'No']
         // Without the client's approval the request stays with the consultant
         && (d.get('clientOk', '') != 'No'
           || (d.discovery == '' && d.doable == '' && d.developer == '' && d.startDate == '' && d.doneDate == ''))
@@ -87,7 +88,7 @@ service cloud.firestore {
         && d.get('clientOk', '') in ['Yes', 'No']
         && d.tdd in ['Yes', 'No']
         && d.developer == '' && d.notes == ''
-        && d.discovery == '' && d.doable == '' && d.startDate == '' && d.days == ''
+        && d.discovery == '' && d.get('scope', '') == '' && d.doable == '' && d.startDate == '' && d.days == ''
         && d.doneDate == '' && d.delDate == '' && d.closeDate == '';
     }
     function nextNumber(no) {

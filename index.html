@@ -171,7 +171,7 @@ const FIELDS = [
   ["type","New request or existing","reqtype"],["orig","Original request No.","number"],["client","Client *","clients"],["clientName","Name of client","text"],["clientOk","Client approved? (Yes / No) *","yn"],
   ["point","Description *","area"],
   ["consultant","Consultant (requested by)","consultants"],["dept","Requested for department","departments"],["developer","Developer","developers"],
-  ["tdd","TDD (Yes / No) *","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management (Yes / No)","yn"],
+  ["tdd","TDD (Yes / No) *","yn"],["reqDate","Requested date","date"],["discovery","Discovery from Management (Yes / No)","yn"],["scope","In scope? (Yes / No)","yn"],
   ["doable","Doable / Not Doable","doable"],["startDate","Start date","date"],["days","Estimated days","number"],
   ["est","Estimated date (automatic)","est"],
   ["doneDate","Developer done date","date"],["delDate","Delivered date","date"],["closeDate","Closed date","date"],
@@ -180,7 +180,7 @@ const FIELDS = [
 const DATA_KEYS = FIELDS.map(f => f[0]).filter(k => k !== "est");
 /* What each role may change. The same limits are in the Firestore rules. */
 const NEW_FIELDS = ["consultant","dept","type","orig","client","clientName","clientOk","tdd","reqDate","point"];
-const REVIEW_FIELDS = ["discovery","doable","developer","startDate","days","est","notes"];
+const REVIEW_FIELDS = ["discovery","scope","doable","developer","startDate","days","est","notes"];
 const DEV_FIELDS = ["doneDate","notes"];
 const REQUEST_TYPES = ["New request","Existing request"];
 const WAITING_CLIENT = "Waiting for client approval";
@@ -284,7 +284,8 @@ async function batches(items, fn){
     await b.commit();
   }
 }
-const requestData = r => { const o = readRequest(0, r); delete o.no; return {...o,...stamp()}; };
+/* The scope is for information only. It is stored when management fills it */
+const requestData = r => { const o = readRequest(0, r); delete o.no; if(!o.scope) delete o.scope; return {...o,...stamp()}; };
 const cloud = {
   add(o){
     return fb.f.runTransaction(fb.fs, async tx => {
@@ -578,12 +579,12 @@ function drawRows(){
   const common = r => [noBtn(r),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),[r.point],esc(r.consultant),esc(r.dept),esc(r.developer),esc(r.tdd)];
   const commonHeads = ["No.","Request type","Original request No.","Client","Name of client","Description","Consultant","Requested for department","Developer","TDD"];
   if(tab === "requests") $("#table").innerHTML = table(
-    ["No.","Stage (automatic)","Request type","Original request No.","Client","Name of client","Client approved","Description","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
-    rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1,5),esc(r.clientOk),...c.slice(5),esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
+    ["No.","Stage (automatic)","Request type","Original request No.","Client","Name of client","Client approved","Description","Consultant (requested by)","Requested for department","Developer","TDD","Requested date","Discovery from Management","In scope","Doable / Not Doable","Start date","Estimated days","Estimated date","Developer done date","Developer done","Delivered date","Delivered","Closed date","Closed","Notes"],
+    rs.map(r => { const c = common(r); return row([c[0],badge(r),...c.slice(1,5),esc(r.clientOk),...c.slice(5),esc(r.reqDate),esc(r.discovery),esc(r.scope),esc(r.doable),esc(r.startDate),esc(r.days),estCell(r),esc(r.doneDate),yn(r.doneDate),esc(r.delDate),yn(r.delDate),esc(r.closeDate),yn(r.closeDate),[r.notes]]); }));
   if(tab === "dev") $("#table").innerHTML = table([commonHeads[0],"Status",...commonHeads.slice(1),"Start date","Estimated days","Estimated date","Developer done date","Update","Notes"],
     rs.map(r => row([noBtn(r),badge(r),...common(r).slice(1),inline(r,"startDate","date"),inline(r,"days","number"),`<span id="est-${r.no}">${estCell(r)}</span>`,esc(r.doneDate),r.doneDate ? "" : act(r,"doneDate","done","Mark as done"),[r.notes]])));
-  if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","TDD","Description","Requested date","Discovery","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
-    rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),esc(r.tdd),[r.point],esc(r.reqDate),esc(r.discovery),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
+  if(tab === "review") $("#table").innerHTML = table(["No.","Status","Consultant","Department","Request type","Original request No.","Client","Name of client","TDD","Description","Requested date","Discovery","In scope","Doable / Not Doable","Developer","Start date","Estimated days","Estimated date","Update"],
+    rs.map(r => row([noBtn(r),badge(r),esc(r.consultant),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),esc(r.tdd),[r.point],esc(r.reqDate),esc(r.discovery),esc(r.scope),esc(r.doable),esc(r.developer),esc(r.startDate),esc(r.days),estCell(r),
       `<button class="btn main" data-act="review" data-no="${r.no}">${reviewed(r) || r.discovery ? "Change" : "Review"}</button>`])));
   if(tab === "con"){
     const mine = isConsultant();
@@ -807,8 +808,8 @@ function download(name, text, type){
 }
 function exportCsv(){
   const cell = v => { let s = String(v ?? ""); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
-  const heads = ["No.","Request type","Original request No.","Client","Name of client","Client approved (Yes / No)","Description","Consultant (requested by)","Requested for department","Developer","TDD (Yes / No)","Requested date","Discovery from Management","Doable / Not Doable","Start Date","Estimated days","Estimated date","Developer done date","Developer done (Yes / No)","Delivered date","Delivered (Yes / No)","Closed date","Closed (Yes / No)","Stage (automatic)","Notes"];
-  const lines = visible().map(r => [r.no,r.type,r.orig,r.client,r.clientName,r.clientOk,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
+  const heads = ["No.","Request type","Original request No.","Client","Name of client","Client approved (Yes / No)","Description","Consultant (requested by)","Requested for department","Developer","TDD (Yes / No)","Requested date","Discovery from Management","In scope (Yes / No)","Doable / Not Doable","Start Date","Estimated days","Estimated date","Developer done date","Developer done (Yes / No)","Delivered date","Delivered (Yes / No)","Closed date","Closed (Yes / No)","Stage (automatic)","Notes"];
+  const lines = visible().map(r => [r.no,r.type,r.orig,r.client,r.clientName,r.clientOk,r.point,r.consultant,r.dept,r.developer,r.tdd,r.reqDate,r.discovery,r.scope,r.doable,r.startDate,r.days,est(r),r.doneDate,yn(r.doneDate),r.delDate,yn(r.delDate),r.closeDate,yn(r.closeDate),stage(r),r.notes]);
   download(`NCS_Customization_Requests_${today()}.csv`, "\uFEFF" + [heads,...lines].map(l => l.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 }
 async function importFile(file){
