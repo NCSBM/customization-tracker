@@ -78,6 +78,24 @@ td small{display:block;color:var(--muted)}
 .late{color:var(--red);font-weight:700}
 .empty{padding:44px 20px;text-align:center;color:var(--muted)}
 .opt{display:flex;gap:8px;align-items:center;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;color:var(--muted);font-size:13px}
+.tile b{display:block;font-size:28px;line-height:1.2;color:var(--ink)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}
+.panel h3{margin:0 0 12px;font-size:15px;color:var(--ink)}
+.barrow{display:grid;grid-template-columns:minmax(90px,200px) 1fr;gap:12px;align-items:center;padding:5px 0;border-radius:6px}
+.barrow:hover{background:var(--soft)}
+.barrow>span:first-child{text-align:right;overflow-wrap:anywhere}
+.track{display:flex;align-items:center;gap:8px;padding-right:44px;border-left:1px solid var(--line)}
+.track i{height:16px;background:var(--blue);border-radius:0 4px 4px 0;flex:0 0 auto}
+.track b{color:var(--ink)}
+.matrix{width:auto;min-width:100%}
+.matrix td,.matrix thead th:not(:first-child){text-align:right}
+.matrix tbody th{top:auto;background:#fff;border-bottom:1px solid var(--line);font-size:14px;z-index:1}
+.matrix td:first-child{position:static}
+.matrix .zero{color:#8a94a6}
+.matrix .total>*{background:var(--soft)}
+#tip{position:fixed;z-index:40;background:var(--ink);color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;white-space:pre-line;pointer-events:none;max-width:320px}
 .sheet{min-width:900px}
 .sheet th,.sheet td{border-right:1px solid var(--line)}
 .sheet td{padding:0}
@@ -146,6 +164,7 @@ dialog h2{padding:16px 20px;border-bottom:1px solid var(--line);font-size:18px}
 <input type="file" id="file" accept=".json,application/json" hidden>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form id="form" novalidate></form></dialog>
 <div id="toast" role="status"></div>
+<div id="tip" role="tooltip" hidden></div>
 
 <script type="module">
 /* ================= PASTE YOUR FIREBASE CONFIG HERE ================= */
@@ -185,7 +204,7 @@ const DEV_FIELDS = ["doneDate","notes"];
 const REQUEST_TYPES = ["New request","Existing request"];
 const WAITING_CLIENT = "Waiting for client approval";
 const STAGES = {[WAITING_CLIENT]:"s-ready","New":"","Waiting to start":"","In progress":"s-progress","Ready to deliver":"s-ready","Delivered":"s-delivered","Closed":"s-closed","Not Approved":"s-no","Not Doable":"s-no"};
-const TABS = {requests:"Requests",review:"Management Review",dev:"List of Customisation",con:"Consultant List"};
+const TABS = {requests:"Requests",review:"Management Review",dev:"List of Customisation",con:"Consultant List",dash:"Dashboard"};
 const ROLE_TABS = {Consultant:["con"],Developer:["dev"]};
 
 /* ---------- Helpers ---------- */
@@ -224,7 +243,7 @@ function readBackup(raw){
 /* ---------- State ---------- */
 let db = {lists:emptyLists(),requests:[]}, users = [], me = null;
 let tab = "requests", editing = null, undoFn = null, toastTimer, pending = false, loginNote = "";
-let filters = {requests:{},review:{stage:"New"},dev:{},con:{},users:{status:"Active"}};
+let filters = {requests:{},review:{stage:"New"},dev:{},con:{},dash:{},users:{status:"Active"}};
 const isAdmin = () => !!me && me.role === "Global Admin";
 const isManager = () => !!me && ["Global Admin","Co-Admin"].includes(me.role);
 const find = no => db.requests.find(r => r.no === Number(no));
@@ -322,7 +341,10 @@ const cloud = {
   renameInRequests(field,old,name){
     return batches(db.requests.filter(r => r[field] === old), (b,r) => b.update(ref("requests", String(r.no)), {[field]:name,...stamp()}));
   },
-  importRequests(rs){ return batches(rs, (b,r) => b.set(ref("requests", String(r.no)), requestData(r))); },
+  async importRequests(rs){
+    await batches(rs, (b,r) => b.set(ref("requests", String(r.no)), requestData(r)));
+    if(rs.length) await syncCounter(Math.max(...rs.map(r => r.no)));
+  },
   async addUser(u){
     /* A second connection creates the account, so the admin stays signed in */
     const app = fb.a.initializeApp(firebaseConfig, "creator-" + Date.now());
@@ -357,13 +379,13 @@ function watchData(){
   const fail = e => { console.error(e); if(me) toast(errorText(e)); };
   dataStops.push(fb.f.onSnapshot(ref("config","lists"), s => { db.lists = readLists(s.data()); refresh(true); }, fail));
   const all = fb.f.collection(fb.fs,"requests"), own = OWN_FIELD[self.role];
-  let checked = 0;
+  let checked = false;
   dataStops.push(fb.f.onSnapshot(own ? fb.f.query(all, fb.f.where(own,"==",self.name)) : all, s => {
     db.requests = s.docs.map(d => {
       const x = d.data({serverTimestamps:"estimate"});
       return {...readRequest(Number(d.id), x),updatedBy:x.updatedBy,updatedAt:x.updatedAt && x.updatedAt.toDate()};
     }).sort((a,b) => a.no - b.no);
-    if(!own && !s.metadata.fromCache && nextNo() !== checked){ if(nextNo() > checked) syncCounter(nextNo() - 1); checked = nextNo(); }
+    if(!own && !s.metadata.fromCache && !checked){ checked = true; syncCounter(nextNo() - 1); }
     refresh();
   }, fail));
   if(!own) dataStops.push(fb.f.onSnapshot(fb.f.collection(fb.fs,"users"), s => {
@@ -503,7 +525,7 @@ function showLogin(){
 }
 function startFilters(){
   tab = location.hash.slice(1);
-  filters = {requests:{},review:{stage:"New"},dev:{},con:{},users:{status:"Active"}};
+  filters = {requests:{},review:{stage:"New"},dev:{},con:{},dash:{},users:{status:"Active"}};
 }
 function draw(){
   if(tab === "users" ? !isAdmin() : tab === "master" ? !isManager() : !roleTabs().includes(tab)) tab = roleTabs()[0];
@@ -521,6 +543,7 @@ function draw(){
       <button data-act="backup">Save backup</button><button data-act="restore">Load backup</button>${isAdmin() ? '<button class="wipe" data-act="wipe">Remove all requests</button>' : ""}</div></details>` : "");
   if(tab === "master") return drawMaster();
   if(tab === "users") return drawUsers();
+  if(tab === "dash") return drawDash();
   const heads = {requests:"Requests",review:"Management Review - Decide, then set the developer, start date and estimated days",dev:isDeveloper() ? "My Orders" : "List of Customisation - Developer screen",con:isConsultant() ? "My Requests" : "Consultant List - All requests and their status"};
   const keys = {requests:["developer","consultant","client","dept","stage"],review:["consultant","client","dept","stage"],dev:isDeveloper() ? ["client","dept","stage"] : ["developer","client","dept"],con:isConsultant() ? ["client","dept","stage"] : ["consultant","client","dept","stage"]}[tab].filter(k => k !== OWN_FIELD[me.role]);
   const L = db.lists, f = filters[tab];
@@ -529,6 +552,7 @@ function draw(){
   $("#main").innerHTML = `<h2>${heads[tab]}</h2><div class="bar">
     ${tab !== "dev" || isDeveloper() ? `<label>Search<input type="search" data-filter="q" value="${esc(f.q)}" placeholder="Description, client, No."></label>` : ""}
     ${keys.map(k => `<label>${defs[k][0]}<select data-filter="${k}">${options(defs[k][1], f[k] || "", "All")}</select></label>`).join("")}
+    ${tab === "requests" ? periodInputs(f) : ""}
     ${["requests","con"].includes(tab) && canEdit(null,"point") ? '<button class="btn main" data-act="new">New request</button>' : ""}
     <div class="count"><b id="count"></b>Open requests</div></div><div class="wrap" id="table"></div>`;
   drawRows();
@@ -556,10 +580,11 @@ function refresh(full){
   if(full && !(a && a.matches("#main input, #main select"))) draw(); else drawRows();
 }
 function drawRows(){
+  if(tab === "dash") return drawDashboard();
   const f = filters[tab], q = (f.q || "").trim().toLowerCase();
   let rs = visible().filter(r =>
     ["developer","consultant","client","dept"].every(k => !f[k] || r[k] === f[k]) &&
-    (!f.stage || stage(r) === f.stage) &&
+    (!f.stage || stage(r) === f.stage) && inPeriod(r, f) &&
     (!q || [r.no,r.point,r.notes,r.client,r.clientName,r.discovery].join(" ").toLowerCase().includes(q)));
   if(tab === "dev") rs = rs.filter(r => ["Waiting to start","In progress",...(isDeveloper() ? ["Ready to deliver","Delivered","Closed"] : [])].includes(stage(r)));
   if(tab === "review") rs = rs.filter(r => ![WAITING_CLIENT,"Ready to deliver","Delivered","Closed"].includes(stage(r)));
@@ -589,6 +614,54 @@ function drawRows(){
       rs.map(r => row([noBtn(r),badge(r),next(r),...(mine ? [] : [esc(r.consultant)]),esc(r.dept),esc(r.type),esc(r.orig),esc(r.client),esc(r.clientName),esc(r.clientOk),esc(r.tdd),[r.point],esc(r.reqDate),esc(r.developer),esc(r.startDate),estCell(r),esc(r.doneDate),esc(r.delDate),esc(r.closeDate),[r.notes]])));
   }
 }
+
+/* ---------- Dashboard: how many requests each consultant made for each client ---------- */
+const inPeriod = (r, f) => (!f.from || r.reqDate >= f.from) && (!f.to || (r.reqDate && r.reqDate <= f.to));
+const periodInputs = f => `<label>Requested from<input type="date" data-filter="from" value="${esc(f.from)}"></label><label>Requested to<input type="date" data-filter="to" value="${esc(f.to)}"></label>`;
+const NO_NAME = "(not set)";
+function drawDash(){
+  const f = filters.dash, L = db.lists;
+  const pick = (k, label, items) => `<label>${label}<select data-filter="${k}">${options(items, f[k] || "", "All")}</select></label>`;
+  $("#main").innerHTML = `<h2>Dashboard - Requests by consultant and client</h2><div class="bar">
+    ${pick("consultant","Consultant",L.consultants)}${pick("client","Client",L.clients)}${pick("dept","Department",L.departments)}${pick("stage","Stage",Object.keys(STAGES))}${periodInputs(f)}</div>
+    <div id="dash"></div>`;
+  drawDashboard();
+}
+function countBy(rs, field){
+  const m = new Map();
+  rs.forEach(r => { const k = r[field] || NO_NAME; m.set(k, (m.get(k) || 0) + 1); });
+  return [...m].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+function drawDashboard(){
+  const f = filters.dash;
+  const rs = visible().filter(r => ["consultant","client","dept"].every(k => !f[k] || r[k] === f[k]) && (!f.stage || stage(r) === f.stage) && inPeriod(r, f));
+  if(!rs.length){
+    $("#dash").innerHTML = `<div class="wrap"><div class="empty">${visible().length ? "No requests match these filters." : "No requests yet."}</div></div>`;
+    return;
+  }
+  const people = countBy(rs,"consultant"), clients = countBy(rs,"client"), max = people[0][1];
+  const cells = new Map(people.map(([p]) => [p, new Map(countBy(rs.filter(r => (r.consultant || NO_NAME) === p),"client"))]));
+  const top = Math.max(...[...cells.values()].flatMap(m => [...m.values()]));
+  const open = rs.filter(r => !["Closed","Not Approved","Not Doable"].includes(stage(r))).length;
+  /* A number opens the same requests in the Requests screen */
+  const drill = (n, p, c) => [p,c].includes(NO_NAME) ? n : `<button class="link" data-act="drill" data-consultant="${esc(p)}" data-client="${esc(c)}" aria-label="${esc(`${n} requests${p ? ", " + p : ""}${c ? ", " + c : ""}`)}">${n}</button>`;
+  const tile = (n, label) => `<div class="tile"><b>${n}</b>${label}</div>`;
+  $("#dash").innerHTML = `<div class="tiles">${tile(rs.length,"Requests")}${tile(open,"Open requests")}${tile(people.filter(x => x[0] !== NO_NAME).length,"Consultants")}${tile(clients.filter(x => x[0] !== NO_NAME).length,"Clients")}</div>
+    <section class="panel"><h3>Requests by consultant</h3><div class="bars">${people.map(([p,n]) => `<div class="barrow" tabindex="0" data-tip="${esc([...cells.get(p)].map(([c,k]) => c + ": " + k).join("\n"))}"><span dir="auto">${esc(p)}</span><span class="track"><i style="width:${n / max * 100}%"></i><b>${n}</b></span></div>`).join("")}</div></section>
+    <section class="panel"><h3>Requests by consultant and client</h3><div class="wrap"><table class="matrix"><thead><tr><th scope="col">Consultant</th><th scope="col">Total</th>${clients.map(([c]) => `<th scope="col" dir="auto">${esc(c)}</th>`).join("")}</tr></thead>
+    <tbody>${people.map(([p,n]) => `<tr><th scope="row" dir="auto">${esc(p)}</th><td><b>${drill(n,p,"")}</b></td>${clients.map(([c]) => { const k = cells.get(p).get(c) || 0; return k ? `<td style="background:rgba(29,78,216,${(.05 + .2 * k / top).toFixed(2)})">${drill(k,p,c)}</td>` : '<td class="zero">0</td>'; }).join("")}</tr>`).join("")}
+    <tr class="total"><th scope="row">Total</th><td><b>${rs.length}</b></td>${clients.map(([c,n]) => `<td><b>${drill(n,"",c)}</b></td>`).join("")}</tr></tbody></table></div></section>`;
+}
+function showTip(e){
+  const t = e.target.closest && e.target.closest("[data-tip]"), tip = $("#tip");
+  tip.hidden = !t;
+  if(!t) return;
+  tip.textContent = t.dataset.tip;
+  const box = t.getBoundingClientRect(), x = e.clientX || box.left + 160, y = e.clientY || box.bottom;
+  tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = Math.max(8, Math.min(y + 14, innerHeight - tip.offsetHeight - 8)) + "px";
+}
+["pointermove","focusin"].forEach(n => document.addEventListener(n, showTip));
 
 /* ---------- MASTER DATA sheet ---------- */
 const used = (k, name) => db.requests.filter(r => r[MASTER[k][1]] === name).length;
@@ -892,6 +965,11 @@ document.addEventListener("click", async e => {
     case "csv": exportCsv(); break;
     case "backup": saveBackup(); break;
     case "wipe": openWipe(); break;
+    case "drill": {
+      const {dept, stage:st, from, to, consultant, client} = filters.dash;
+      filters.requests = {dept, stage:st, from, to, consultant:b.dataset.consultant || consultant, client:b.dataset.client || client};
+      go("requests"); break;
+    }
     case "restore": $("#file").click(); break;
   }
 });
