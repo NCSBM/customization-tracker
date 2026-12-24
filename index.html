@@ -270,6 +270,7 @@ const local = {
   async importRequests(rs){ db.requests.push(...rs); db.requests.sort((a,b) => a.no - b.no); keep(); },
   async addUser(u){ users.push({uid:"preview-" + Date.now(),...u}); keepUsers(); },
   async updateUser(uid,patch){ Object.assign(users.find(u => u.uid === uid), patch); keepUsers(); },
+  async removeUser(uid){ users = users.filter(u => u.uid !== uid); keepUsers(); },
   async reset(){ throw new Error("Password emails work after Firebase is connected."); }
 };
 
@@ -342,6 +343,7 @@ const cloud = {
     await fb.u.sendPasswordResetEmail(fb.auth, u.email);
   },
   updateUser(uid,patch){ return fb.f.updateDoc(ref("users", uid), patch); },
+  removeUser(uid){ return fb.f.deleteDoc(ref("users", uid)); },
   reset(email){ return fb.u.sendPasswordResetEmail(fb.auth, email); }
 };
 const store = LIVE ? cloud : local;
@@ -416,7 +418,7 @@ function errorText(e){
     "auth/user-not-found":"The email or password is not correct.",
     "auth/invalid-email":"The email address is not valid.",
     "auth/too-many-requests":"Too many attempts. Wait a few minutes and try again.",
-    "auth/email-already-in-use":"This email already has an account.",
+    "auth/email-already-in-use":"This email already has a sign-in account. If you deleted this user before, delete the email in Firebase (Authentication, Users), then add it again.",
     "auth/network-request-failed":"No connection. Check the internet and try again.",
     "unavailable":"No connection. Check the internet and try again."
   };
@@ -669,16 +671,16 @@ function drawUserRows(){
   $("#count").textContent = us.length;
   $("#table").innerHTML = us.length ? table(["User","Role","Departments","Status","Action"], us.map(u => {
     const id = `data-uid="${esc(u.uid)}"`;
-    return row([`<b>${esc(u.name)}</b><small>${esc(u.email)}</small>`,esc(u.role),(u.departments || []).map(d => `<span class="tag">${esc(d)}</span>`).join("") || "-",
+    return row([`<b>${esc(u.name)}</b><small>${esc(u.email)}</small>`,esc(u.role),(u.departments || []).filter(Boolean).map(d => `<span class="tag">${esc(d)}</span>`).join("") || "-",
       `<span class="tag ${u.active ? "s-delivered" : "s-no"}">${u.active ? "Active" : "Inactive"}</span>`,
       `<button class="btn" data-act="edituser" ${id}>Edit</button> <button class="btn" data-act="reset" ${id}>Send password email</button> ` +
-      (u.uid === me.uid ? "" : `<button class="btn ${u.active ? "danger" : ""}" data-act="toggle" ${id}>${u.active ? "Deactivate" : "Activate"}</button>`)]);
+      (u.uid === me.uid ? "" : `<button class="btn ${u.active ? "danger" : ""}" data-act="toggle" ${id}>${u.active ? "Deactivate" : "Activate"}</button>${u.active ? "" : ` <button class="btn danger" data-act="deleteuser" ${id}>Delete</button>`}`)]);
   })) : '<div class="empty">No users match these filters.</div>';
 }
 function openUser(uid){
   const u = users.find(x => x.uid === uid) || {name:"",email:"",role:"Consultant",departments:[]};
   editing = uid || null;
-  const depts = [...new Set([...db.lists.departments, ...(u.departments || [])])];
+  const depts = [...new Set([...db.lists.departments, ...(u.departments || [])])].filter(Boolean);
   $("#form").dataset.kind = "user";
   $("#form").innerHTML = `<h2 id="dlgTitle">${uid ? "Edit user" : "New user"}</h2><div class="grid">
     <label>Name *<input name="name" dir="auto" maxlength="120" value="${esc(u.name)}"></label>
@@ -892,6 +894,9 @@ document.addEventListener("click", async e => {
     case "reset": run(`Password email sent to ${u.email}.`, () => store.reset(u.email)); break;
     case "toggle":
       if(!u.active || confirm(`Deactivate ${u.name}? They lose access immediately.`)) run(u.active ? "User deactivated." : "User activated.", () => store.updateUser(u.uid, {active:!u.active}));
+      break;
+    case "deleteuser":
+      if(confirm(`Delete ${u.name} (${u.email})? Their requests stay. This cannot be undone.`)) run("User deleted.", () => store.removeUser(u.uid));
       break;
     case "csv": exportCsv(); break;
     case "backup": saveBackup(); break;

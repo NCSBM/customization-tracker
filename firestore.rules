@@ -30,7 +30,8 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && (uid != request.auth.uid
           || (request.resource.data.role == resource.data.role && request.resource.data.active == true));
-      allow delete: if false;
+      // Only a deactivated user can be deleted
+      allow delete: if isAdmin() && uid != request.auth.uid && resource.data.active == false;
     }
 
     // ---------- MASTER DATA lists ----------
